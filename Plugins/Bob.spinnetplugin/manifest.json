@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.bob",
   "name": "Bob",
+  "icon": {"image": "icons/app.png"},
   "version": "1.1.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "read_selected_text", "read_current_clipboard"],
@@ -44,6 +45,7 @@
   },
   "commands": [{
     "id": "bob.selection_translate",
+    "icon": {"symbol": "translate"},
     "title": "Translate Selection with Bob",
     "description": "Reads the selection and asks Bob to translate it. With nothing selected, opens Bob's input window; when Spinnet cannot read the selection, Bob reads it itself.",
     "execution": "javascript",
@@ -51,6 +53,7 @@
     "script": "translate.js"
   }, {
     "id": "bob.snip_translate",
+    "icon": {"symbol": "text.viewfinder"},
     "title": "Capture and Translate with Bob",
     "description": "Asks Bob to capture a screen region and display its translation.",
     "execution": "javascript",
@@ -58,6 +61,7 @@
     "script": "translate.js"
   }, {
     "id": "bob.input_translate",
+    "icon": {"symbol": "keyboard"},
     "title": "Translate Input with Bob",
     "description": "Opens Bob's input window so you can enter text for translation.",
     "execution": "javascript",
@@ -65,6 +69,7 @@
     "script": "translate.js"
   }, {
     "id": "bob.pasteboard_translate",
+    "icon": {"symbol": "doc.on.clipboard"},
     "title": "Translate Clipboard with Bob",
     "description": "Asks Bob to read the clipboard and display its translation.",
     "execution": "javascript",
@@ -72,6 +77,7 @@
     "script": "translate.js"
   }, {
     "id": "bob.translate_text",
+    "icon": {"symbol": "text.bubble"},
     "title": "Translate Configured Text with Bob",
     "description": "Sends the configured text to Bob, which displays the translation.",
     "execution": "javascript",

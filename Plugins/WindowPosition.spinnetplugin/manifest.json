@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.window-position",
   "name": "Window Position",
+  "icon": {"symbol": "rectangle.split.2x1"},
   "version": "1.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["position_focused_window"],
@@ -14,6 +15,7 @@
   },
   "commands": [{
     "id": "window.center",
+    "icon": {"symbol": "rectangle.center.inset.filled"},
     "title": "Centre Window",
     "description": "Moves the window to the middle of the screen, keeping its size unless it does not fit.",
     "execution": "javascript",
@@ -21,6 +23,7 @@
     "script": "position.js"
   }, {
     "id": "window.maximize",
+    "icon": {"symbol": "rectangle.inset.filled"},
     "title": "Maximise Window",
     "description": "Fills the screen, leaving the menu bar and Dock visible.",
     "execution": "javascript",
@@ -28,6 +31,7 @@
     "script": "position.js"
   }, {
     "id": "window.left_half",
+    "icon": {"symbol": "rectangle.lefthalf.filled"},
     "title": "Left Half",
     "description": "Fills the left half of the screen; run it again to cycle through two thirds and one third.",
     "execution": "javascript",
@@ -35,6 +39,7 @@
     "script": "position.js"
   }, {
     "id": "window.right_half",
+    "icon": {"symbol": "rectangle.righthalf.filled"},
     "title": "Right Half",
     "description": "Fills the right half of the screen; run it again to cycle through two thirds and one third.",
     "execution": "javascript",
@@ -42,6 +47,7 @@
     "script": "position.js"
   }, {
     "id": "window.top_half",
+    "icon": {"symbol": "rectangle.tophalf.filled"},
     "title": "Top Half",
     "description": "Fills the top half of the screen; run it again to cycle through two thirds and one third.",
     "execution": "javascript",
@@ -49,6 +55,7 @@
     "script": "position.js"
   }, {
     "id": "window.bottom_half",
+    "icon": {"symbol": "rectangle.bottomhalf.filled"},
     "title": "Bottom Half",
     "description": "Fills the bottom half of the screen; run it again to cycle through two thirds and one third.",
     "execution": "javascript",
@@ -238,6 +245,7 @@
     "script": "position.js"
   }, {
     "id": "window.toggle_full_screen",
+    "icon": {"symbol": "arrow.up.left.and.arrow.down.right"},
     "title": "Toggle Full Screen",
     "description": "Moves the window into macOS full screen, or back out of it.",
     "execution": "javascript",
@@ -245,6 +253,7 @@
     "script": "full-screen.js"
   }, {
     "id": "window.previous_display",
+    "icon": {"symbol": "display"},
     "title": "Previous Display",
     "description": "Moves the window to the previous display, counting left to right, keeping its size and relative position.",
     "execution": "javascript",
@@ -252,6 +261,7 @@
     "script": "display.js"
   }, {
     "id": "window.next_display",
+    "icon": {"symbol": "display.2"},
     "title": "Next Display",
     "description": "Moves the window to the next display, counting left to right, keeping its size and relative position.",
     "execution": "javascript",
@@ -259,6 +269,7 @@
     "script": "display.js"
   }, {
     "id": "window.restore",
+    "icon": {"symbol": "arrow.uturn.backward"},
     "title": "Restore Window",
     "description": "Puts the window back where it was before Spinnet last moved it.",
     "execution": "javascript",

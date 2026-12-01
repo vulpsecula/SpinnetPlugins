@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.smart-jump",
   "name": "Smart Jump",
+  "icon": {"symbol": "arrow.up.forward.app"},
   "version": "2.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_selected_text", "read_current_clipboard", "open_url", "write_clipboard", "open_local_path"],

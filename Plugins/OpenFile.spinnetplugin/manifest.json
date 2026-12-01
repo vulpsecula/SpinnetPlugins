@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.builtin.open-file",
   "name": "Open File",
+  "icon": {"symbol": "doc"},
   "version": "1.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {

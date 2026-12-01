@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.external.spotify",
   "name": "Spotify",
+  "icon": {"image": "icons/app.png"},
   "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
@@ -58,6 +59,7 @@
   "commands": [
     {
       "id": "spotify.toggle",
+      "icon": {"symbol": "playpause.fill"},
       "title": "Play / Pause",
       "description": "Toggle local Spotify playback without opening a panel.",
       "execution": "javascript",
@@ -66,6 +68,7 @@
     },
     {
       "id": "spotify.play",
+      "icon": {"symbol": "play.fill"},
       "title": "Play",
       "description": "Resume local Spotify playback.",
       "execution": "javascript",
@@ -74,6 +77,7 @@
     },
     {
       "id": "spotify.pause",
+      "icon": {"symbol": "pause.fill"},
       "title": "Pause",
       "description": "Pause local Spotify playback.",
       "execution": "javascript",
@@ -82,6 +86,7 @@
     },
     {
       "id": "spotify.previous",
+      "icon": {"symbol": "backward.fill"},
       "title": "Previous Song",
       "description": "Ask Spotify to go to the previous song.",
       "execution": "javascript",
@@ -90,6 +95,7 @@
     },
     {
       "id": "spotify.next",
+      "icon": {"symbol": "forward.fill"},
       "title": "Next Song",
       "description": "Ask Spotify to advance once and report whether a different track was observed.",
       "execution": "javascript",
@@ -98,6 +104,7 @@
     },
     {
       "id": "spotify.volume-up",
+      "icon": {"symbol": "speaker.wave.3.fill"},
       "title": "Volume Up",
       "description": "Increase Spotify volume by 5 percentage points, up to 100%.",
       "execution": "javascript",
@@ -106,6 +113,7 @@
     },
     {
       "id": "spotify.volume-down",
+      "icon": {"symbol": "speaker.wave.1.fill"},
       "title": "Volume Down",
       "description": "Decrease Spotify volume by 5 percentage points, down to 0%.",
       "execution": "javascript",
@@ -114,6 +122,7 @@
     },
     {
       "id": "spotify.volume",
+      "icon": {"symbol": "slider.horizontal.3"},
       "title": "Set Volume",
       "description": "Set Spotify volume to a whole percentage from 0 to 100.",
       "execution": "javascript",
@@ -127,6 +136,7 @@
     },
     {
       "id": "spotify.mute",
+      "icon": {"symbol": "speaker.slash.fill"},
       "title": "Mute / Unmute",
       "description": "Toggle Spotify mute and restore the last nonzero volume, or 50% when none is remembered.",
       "execution": "javascript",

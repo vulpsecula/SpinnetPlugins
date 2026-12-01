@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.translator",
   "name": "Translator",
+  "icon": {"symbol": "character.bubble"},
   "version": "2.1.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_selected_text", "read_current_clipboard", "contact_https"],

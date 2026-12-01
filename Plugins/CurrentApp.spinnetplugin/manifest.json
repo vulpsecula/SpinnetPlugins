@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.probe.current-app",
   "name": "Current App",
+  "icon": {"symbol": "macwindow"},
   "version": "2.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_frontmost_app", "quit_frontmost_app"],
@@ -14,6 +15,7 @@
   },
   "commands": [{
     "id": "current.close",
+    "icon": {"symbol": "xmark.square"},
     "title": "Close Current Window",
     "description": "Review the working App with Close Window offered first, then choose an exit.",
     "execution": "javascript",
@@ -21,6 +23,7 @@
     "script": "current.js"
   }, {
     "id": "current.quit",
+    "icon": {"symbol": "power"},
     "title": "Quit Current App",
     "description": "Review the working App with Quit offered first, then choose an exit.",
     "execution": "javascript",
@@ -28,6 +31,7 @@
     "script": "current.js"
   }, {
     "id": "current.inspect",
+    "icon": {"symbol": "info.circle"},
     "title": "Current App",
     "description": "Review the App in front, then choose Close Window, Quit or Force Quit.",
     "execution": "javascript",

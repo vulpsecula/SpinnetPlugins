@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.builtin.paste",
   "name": "Paste",
+  "icon": {"symbol": "doc.on.clipboard"},
   "version": "1.0.2",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {

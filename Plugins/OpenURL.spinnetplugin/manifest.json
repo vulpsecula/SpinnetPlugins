@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.builtin.open-url",
   "name": "Open URL",
+  "icon": {"symbol": "link"},
   "version": "1.0.2",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {

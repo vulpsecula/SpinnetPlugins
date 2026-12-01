@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.coffee",
   "name": "Keep Awake",
+  "icon": {"symbol": "cup.and.saucer"},
   "version": "1.0.4",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
@@ -60,6 +61,7 @@
     },
     {
       "id": "coffee.manual",
+      "icon": {"symbol": "cup.and.saucer.fill"},
       "title": "Keep Awake Until Stopped",
       "execution": "javascript",
       "is_configurable": false,
@@ -67,6 +69,7 @@
     },
     {
       "id": "coffee.timed",
+      "icon": {"symbol": "timer"},
       "title": "Keep Awake for 30 Minutes",
       "execution": "javascript",
       "is_configurable": false,
@@ -81,6 +84,7 @@
     },
     {
       "id": "coffee.activities",
+      "icon": {"symbol": "list.bullet"},
       "title": "Keep Awake Activities",
       "execution": "javascript",
       "is_configurable": false,

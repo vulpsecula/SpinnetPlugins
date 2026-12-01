@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.shottr",
   "name": "Shottr",
+  "icon": {"image": "icons/app.png"},
   "version": "1.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app"],
@@ -56,6 +57,7 @@
   },
   "commands": [{
     "id": "shottr.capture_area",
+    "icon": {"symbol": "rectangle.dashed"},
     "title": "Capture Area with Shottr",
     "description": "Asks Shottr to capture an area; Shottr owns the capture and Screen Recording permission.",
     "execution": "host",
@@ -64,6 +66,7 @@
     "deep_link_template": "area"
   }, {
     "id": "shottr.capture_fullscreen",
+    "icon": {"symbol": "display"},
     "title": "Capture Full Screen with Shottr",
     "description": "Asks Shottr to capture the full screen; Shottr owns the capture and Screen Recording permission.",
     "execution": "host",
@@ -72,6 +75,7 @@
     "deep_link_template": "fullscreen"
   }, {
     "id": "shottr.capture_window",
+    "icon": {"symbol": "macwindow"},
     "title": "Capture Window with Shottr",
     "description": "Asks Shottr to capture a window; Shottr owns the capture and Screen Recording permission.",
     "execution": "host",
@@ -80,6 +84,7 @@
     "deep_link_template": "window"
   }, {
     "id": "shottr.capture_repeat_area",
+    "icon": {"symbol": "arrow.clockwise"},
     "title": "Repeat Area Capture with Shottr",
     "description": "Asks Shottr to capture the previous area again.",
     "execution": "host",
@@ -88,6 +93,7 @@
     "deep_link_template": "repeat"
   }, {
     "id": "shottr.capture_scrolling",
+    "icon": {"symbol": "arrow.down.to.line"},
     "title": "Capture Scrolling Content with Shottr",
     "description": "Asks Shottr to capture content while scrolling down.",
     "execution": "host",
@@ -96,6 +102,7 @@
     "deep_link_template": "scrolling"
   }, {
     "id": "shottr.capture_scrolling_reverse",
+    "icon": {"symbol": "arrow.up.to.line"},
     "title": "Capture Reverse Scrolling Content with Shottr",
     "description": "Asks Shottr to capture content while scrolling up.",
     "execution": "host",
@@ -104,6 +111,7 @@
     "deep_link_template": "scrolling-reverse"
   }, {
     "id": "shottr.capture_delayed",
+    "icon": {"symbol": "timer"},
     "title": "Capture after a Delay with Shottr",
     "description": "Asks Shottr to capture after a fixed, supported delay.",
     "execution": "host",
@@ -115,6 +123,7 @@
     ]
   }, {
     "id": "shottr.append_capture",
+    "icon": {"symbol": "plus.rectangle.on.rectangle"},
     "title": "Append Capture with Shottr",
     "description": "Asks Shottr to add another capture to the current screenshot.",
     "execution": "host",

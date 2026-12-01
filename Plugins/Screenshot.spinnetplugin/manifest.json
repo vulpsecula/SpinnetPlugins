@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.builtin.screenshot",
   "name": "Screenshot",
+  "icon": {"symbol": "camera.viewfinder"},
   "version": "1.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
@@ -20,6 +21,7 @@
   "commands": [
     {
       "id": "builtin.capture_area",
+      "icon": {"symbol": "rectangle.dashed"},
       "title": "Capture Area",
       "execution": "host",
       "is_configurable": false,
@@ -29,6 +31,7 @@
     },
     {
       "id": "builtin.capture_full_screen",
+      "icon": {"symbol": "display"},
       "title": "Capture Full Screen",
       "execution": "host",
       "is_configurable": false,
@@ -38,6 +41,7 @@
     },
     {
       "id": "builtin.capture_window",
+      "icon": {"symbol": "macwindow"},
       "title": "Capture Window",
       "execution": "host",
       "is_configurable": false,

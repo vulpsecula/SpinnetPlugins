@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.builtin.open-folder",
   "name": "Open Folder",
+  "icon": {"symbol": "folder"},
   "version": "1.0.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
