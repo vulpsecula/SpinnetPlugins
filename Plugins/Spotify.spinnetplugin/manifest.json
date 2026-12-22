@@ -4,7 +4,7 @@
   "id": "com.spinnet.external.spotify",
   "name": "Spotify",
   "icon": {"image": "icons/app.png"},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "control_external_app"
@@ -61,7 +61,7 @@
       "id": "spotify.toggle",
       "icon": {"symbol": "playpause.fill"},
       "title": "Play / Pause",
-      "description": "Toggle local Spotify playback without opening a panel.",
+      "description": "Plays or pauses Spotify.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -70,7 +70,7 @@
       "id": "spotify.play",
       "icon": {"symbol": "play.fill"},
       "title": "Play",
-      "description": "Resume local Spotify playback.",
+      "description": "Resumes playback in Spotify.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -79,7 +79,7 @@
       "id": "spotify.pause",
       "icon": {"symbol": "pause.fill"},
       "title": "Pause",
-      "description": "Pause local Spotify playback.",
+      "description": "Pauses playback in Spotify.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -87,8 +87,8 @@
     {
       "id": "spotify.previous",
       "icon": {"symbol": "backward.fill"},
-      "title": "Previous Song",
-      "description": "Ask Spotify to go to the previous song.",
+      "title": "Previous Track",
+      "description": "Goes to the previous track in Spotify.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -96,8 +96,8 @@
     {
       "id": "spotify.next",
       "icon": {"symbol": "forward.fill"},
-      "title": "Next Song",
-      "description": "Ask Spotify to advance once and report whether a different track was observed.",
+      "title": "Next Track",
+      "description": "Skips to the next track in Spotify.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -106,7 +106,7 @@
       "id": "spotify.volume-up",
       "icon": {"symbol": "speaker.wave.3.fill"},
       "title": "Volume Up",
-      "description": "Increase Spotify volume by 5 percentage points, up to 100%.",
+      "description": "Increases Spotify volume by 5%, up to 100%.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -115,7 +115,7 @@
       "id": "spotify.volume-down",
       "icon": {"symbol": "speaker.wave.1.fill"},
       "title": "Volume Down",
-      "description": "Decrease Spotify volume by 5 percentage points, down to 0%.",
+      "description": "Decreases Spotify volume by 5%, down to 0%.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -124,7 +124,7 @@
       "id": "spotify.volume",
       "icon": {"symbol": "slider.horizontal.3"},
       "title": "Set Volume",
-      "description": "Set Spotify volume to a whole percentage from 0 to 100.",
+      "description": "Sets Spotify volume to a whole number from 0 to 100%.",
       "execution": "javascript",
       "is_configurable": true,
       "script": "actions.js",
@@ -138,7 +138,7 @@
       "id": "spotify.mute",
       "icon": {"symbol": "speaker.slash.fill"},
       "title": "Mute / Unmute",
-      "description": "Toggle Spotify mute and restore the last nonzero volume, or 50% when none is remembered.",
+      "description": "Mutes or unmutes Spotify, restoring the previous volume or 50%.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"

@@ -2,6 +2,7 @@
 (() => {
   const ui = spinnet.ui;
   const c = ui.components;
+  const t = spinnet.localized;
   if (event && event.type === "operation_finished" && event.view_closed) return null;
   const previous = state || { app: null, preferred: "close" };
   const refresh = event && event.type === "action_chosen" && event.action === "refresh";
@@ -27,23 +28,24 @@
   const ordinary = preferred === "quit" ? ["quit", "close"] : ["close", "quit"];
   for (const exit of ordinary) {
     if (exits.includes(exit)) actions.push(c.button({ id: exit, title: exit === "close"
-      ? "Close " + next.app.name + "'s Window" : "Quit " + next.app.name }));
+      ? t("Close {app}'s Window", { app: next.app.name }) : t("Quit {app}", { app: next.app.name }) }));
   }
-  const content = [c.text({ id: "target", text: next.app ? next.app.name : "No App in front" })];
-  if (next.app) content.push(c.text({ id: "bundle", text: next.app.bundle_id || "No bundle ID" }));
+  const content = [c.text({ id: "target", text: next.app ? next.app.name : t("No App in front") })];
+  if (next.app) content.push(c.text({ id: "bundle", text: next.app.bundle_id || t("No bundle ID") }));
   if (next.app && !exits.includes(preferred)) {
-    content.push(c.text({ id: "preferred-status", text: (preferred === "quit" ? "Quit" : "Close Window")
-      + " is unavailable for this App. Choose a supported exit or Refresh Target." }));
+    content.push(c.text({ id: "preferred-status", text: preferred === "quit"
+      ? t("Quit is unavailable for this App. Choose another option, or click Refresh.")
+      : t("Close Window is unavailable for this App. Choose another option, or click Refresh.") }));
   }
   if (actions.length) content.push(c.actions({ id: "exits", actions }));
   if (exits.includes("force_quit")) {
-    content.push(c.text({ id: "force-warning", text: "Force Quit discards unsaved changes. Spinnet asks before ending the App." }));
-    content.push(c.actions({ id: "force-exit", actions: [c.button({ id: "force", title: "Force Quit " + next.app.name })] }));
+    content.push(c.text({ id: "force-warning", text: t("Force Quit discards unsaved changes. Spinnet asks to confirm before quitting.") }));
+    content.push(c.actions({ id: "force-exit", actions: [c.button({ id: "force", title: t("Force Quit {app}", { app: next.app.name }) })] }));
   }
-  content.push(c.text({ id: "refresh-hint", text: "Actions keep the App shown here. Refresh Target reads the App now in front." }));
-  content.push(c.actions({ id: "target-actions", actions: [c.button({ id: "refresh", title: "Refresh Target" })] }));
+  content.push(c.text({ id: "refresh-hint", text: t("This view stays on the App shown here. Click Refresh to load the App now in front.") }));
+  content.push(c.actions({ id: "target-actions", actions: [c.button({ id: "refresh", title: t("Refresh") })] }));
   return ui.showPage(ui.page({
-    id: "current", title: "Current App",
+    id: "current", title: t("Current App"),
     content
   }), { state: next, operation });
 })();

@@ -83,6 +83,40 @@ and exact upstream notices, and add public kit tests here. Being official grants
 no extra authority; additions need an implemented public contract before
 onboarding. Emoji remains an external proof workload.
 
+## Writing Plugin text
+
+Write plain, short and specific English for every official Plugin, and ship a
+Simplified Chinese translation with it.
+
+- **Use the tool's own words.** Name Commands and sections after the wrapped App
+  or CLI (for Homebrew: `List`, `Search`, `Outdated`, `Update` and `Upgrade`,
+  never an invented `Update Catalog`). Keep one name for an action across its
+  Command, button, progress text and result.
+- **Keep Command titles short.** Write titles that stand alone in a Slot under
+  the Plugin's icon, without repeating the Plugin's name.
+- **Hide implementation terms.** Say "Spinnet", never "the Host", and keep
+  internal names out of text people read.
+- **Reserve `…` for extra input.** End a button or menu item with `…` only when
+  the user must supply more input before it acts, not when it opens a
+  confirmation dialog (`Clear History`). Keep `…` on work in progress
+  (`Loading…`) and search placeholders.
+- **Avoid dot separators.** Prefer a comma, colon, parentheses or a sentence
+  over `•` or `·`, using a dot only when no clearer punctuation fits.
+- **Localize every displayed string.** Keep English source text in
+  `manifest.json` and scripts, pass every string a script shows to
+  `spinnet.localized(text, values)` and store Simplified Chinese translations in
+  `localizations/zh-Hans.json` as a flat JSON object mapping English text to its
+  translation. See the [localization
+  reference](https://github.com/vulpsecula/Spinnet/blob/main/PluginAPI/reference/localization.md).
+- **Write whole sentences and use IDs.** Use `{name}` placeholders in complete
+  sentences instead of joining fragments. Use IDs in code, and never branch on
+  or store display text.
+- **Check copy with `agy` and `swift test`.** Draft, review and translate text
+  with `agy --model gemini-4-carbon-high`, then check the result. Run `swift
+  test` so `PluginCopyTests` fails on missing or unused translations, text not
+  passed to `spinnet.localized`, dot separators and unneeded `…`. Read every
+  line yourself to verify tool vocabulary and natural wording.
+
 ## Releasing
 
 Each Plugin version is published as its own GitHub Release, under the names the

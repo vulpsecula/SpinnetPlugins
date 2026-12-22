@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.open-folder",
   "name": "Open Folder",
   "icon": {"symbol": "folder"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
     "readiness": "setup_required",

@@ -244,7 +244,7 @@ final class TranslatorScriptTests: XCTestCase {
         XCTAssertTrue(form.submitsOnReturn, "Return translates the text again; Shift-Return starts a line")
         XCTAssertEqual(shown.text, .string("Good morning"))
         XCTAssertEqual(shown.sections.map(\.id), ["openai", "deepl", "google"])
-        XCTAssertEqual(shown.sections.map(\.title), ["OpenAI · gpt-test", "DeepL", "Google"])
+        XCTAssertEqual(shown.sections.map(\.title), ["OpenAI gpt-test", "DeepL", "Google"])
         XCTAssertEqual(shown.answer.state, .object(["text": .string("Good morning")]))
 
         XCTAssertEqual(try translations(shown, fetches()),
@@ -336,7 +336,7 @@ final class TranslatorScriptTests: XCTestCase {
                              settings: translatorSettings(sources: ["Google"], source: "EN-US", target: "ZH-HANS"))
         let controls = opened.view.settings
         XCTAssertEqual(controls.map(\.key), ["source_language", "target_language", "auto_detect"])
-        XCTAssertEqual(controls.map(\.title), ["Input", "Target", "Auto Detect Language"])
+        XCTAssertEqual(controls.map(\.title), ["Source Language", "Target Language", "Auto Detect Language"])
         XCTAssertEqual(controls.map(\.swapWith), ["target_language", nil, nil], "The two languages swap")
         XCTAssertEqual(controls.first?.choices.first?.title, "English (American)")
 
@@ -425,7 +425,7 @@ final class TranslatorScriptTests: XCTestCase {
         let shown = try run("translator.selection", settings: translatorSettings(sources: ["DeepL", "Google", "OpenAI"]))
         let states = try translations(shown, fetches(answers))
         XCTAssertEqual(states[0], .text("Guten Morgen"))
-        XCTAssertEqual(states[1], .failed("Google is refusing requests from this network for now; try again later"))
+        XCTAssertEqual(states[1], .failed("Google is limiting requests from this network. Try again later."))
         guard case .failed(let message) = states[2] else { return XCTFail("\(states[2])") }
         XCTAssertTrue(message.contains("api.openai.com"), message)
     }
@@ -434,10 +434,10 @@ final class TranslatorScriptTests: XCTestCase {
         var answers = Self.answers
         answers["api-free.deepl.com"] = RecordedHostFetchedSections.json(#"{"message":"Quota Exceeded"}"#, status: 456)
         XCTAssertEqual(try translations(run("translator.selection"), fetches(answers)),
-                       [.failed("The DeepL quota is used up")])
+                       [.failed("The DeepL quota has been reached.")])
         answers["api-free.deepl.com"] = RecordedHostFetchedSections.json(#"{"message":"Wrong key"}"#, status: 403)
         XCTAssertEqual(try translations(run("translator.selection"), fetches(answers)),
-                       [.failed("DeepL rejected the API key")])
+                       [.failed("DeepL rejected the API key.")])
     }
 
     /// A setting a source cannot work without fails only that source's
@@ -447,7 +447,7 @@ final class TranslatorScriptTests: XCTestCase {
                             settings: translatorSettings(sources: ["DeepL", "Google"],
                                                          deepLEndpoint: "http://api-free.deepl.com"))
         XCTAssertNil(shown.section("deepl")?.fetch)
-        XCTAssertEqual(shown.section("deepl")?.text, "Configure an https address for DeepL in Translator's Plugin Settings")
+        XCTAssertEqual(shown.section("deepl")?.text, "Enter an HTTPS URL for DeepL in Translator's Plugin Settings.")
         let fetches = fetches()
         XCTAssertEqual(try translations(shown, fetches), [.text("Guten Morgen")])
         XCTAssertEqual(fetches.requests.map { $0.url.host }, ["clients5.google.com"])

@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.run-shortcut",
   "name": "Run Shortcut",
   "icon": {"symbol": "square.2.layers.3d"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
     "readiness": "setup_required",

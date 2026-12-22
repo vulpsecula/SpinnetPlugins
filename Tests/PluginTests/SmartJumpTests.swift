@@ -89,7 +89,7 @@ final class SmartJumpTests: XCTestCase {
         let disclosure = PluginPermissionDisclosure(manifest: manifest)
         let controls = disclosure.details(for: .controls)
         XCTAssertTrue(controls.contains("Open http and https links in a browser"), controls)
-        XCTAssertTrue(controls.contains("Open Selected Link"), controls)
+        XCTAssertTrue(controls.contains("Smart Jump"), controls)
         let reads = disclosure.details(for: .reads)
         XCTAssertTrue(reads.contains("Selected text"), reads)
         XCTAssertTrue(reads.contains("Read Current Clipboard"), reads)
@@ -414,7 +414,7 @@ final class SmartJumpScriptTests: XCTestCase {
         let run = start(.string(String(repeating: "x", count: 16 * 1024 + 1)))
         let answer = try run.answer()
         XCTAssertNil(answer.view)
-        XCTAssertEqual(answer.toast, "Smart Jump accepts up to 16 KiB of text")
+        XCTAssertEqual(answer.toast, "Smart Jump accepts up to 16 KiB of text.")
         XCTAssertEqual(run.requests.map(\.service), [.readSelectedText])
     }
 
@@ -428,7 +428,7 @@ final class SmartJumpScriptTests: XCTestCase {
         XCTAssertEqual(opened.view.title, "Smart Jump")
         XCTAssertEqual(opened.view.form?.fields.map(\.kind), [.text])
         XCTAssertEqual(opened.query, .string(""))
-        XCTAssertEqual(opened.status, "Type to preview · Link, DOI, video, path, calculation or search")
+        XCTAssertEqual(opened.status, SmartJumpDriver.waiting)
         XCTAssertNil(opened.view.detail, "The status is in the field, not in a section of its own")
         XCTAssertEqual(opened.view.form?.submitTitle, "Jump")
         XCTAssertEqual(opened.view.actions, [])
@@ -436,7 +436,7 @@ final class SmartJumpScriptTests: XCTestCase {
         let typed = smartJump.run(SmartJumpDriver.typed("github.com"), state: opened.answer.state)
         XCTAssertEqual(typed.requests, [], "Recognizing has no effect")
         let preview = try smartJump.view(of: typed)
-        XCTAssertEqual(preview.status, "Open web address · https://github.com")
+        XCTAssertEqual(preview.status, "Open web address: https://github.com")
         XCTAssertEqual(preview.view.form?.submitTitle, "Open")
 
         let submitted = smartJump.run(SmartJumpDriver.submitted("github.com"), state: preview.answer.state)
@@ -455,14 +455,14 @@ final class SmartJumpScriptTests: XCTestCase {
         XCTAssertEqual(run.inputs(to: .readSelectedText), [.object(["best_effort": .bool(true)])])
         let opened = try smartJump.view(of: run)
         XCTAssertEqual(opened.query, .string(""))
-        XCTAssertEqual(opened.statusTitle, "Type to preview")
+        XCTAssertEqual(opened.status, SmartJumpDriver.waiting)
     }
 
     func testSubmittingNothingAsksForText() throws {
         let submitted = smartJump.run(SmartJumpDriver.submitted(" "), state: .object(["query": .string("")]))
         XCTAssertEqual(submitted.requests, [])
         let shown = try smartJump.view(of: submitted)
-        XCTAssertEqual(shown.answer.toast, "Enter text to jump")
+        XCTAssertEqual(shown.answer.toast, "Enter text to jump.")
         XCTAssertFalse(shown.answer.close)
     }
 
@@ -472,7 +472,7 @@ final class SmartJumpScriptTests: XCTestCase {
     func testAHugeTextIsRefusedWithoutEndingTheView() throws {
         let huge = String(repeating: "x", count: 100_000)
         let shown = try smartJump.view(of: smartJump.run(SmartJumpDriver.typed(huge), state: .object(["query": .string("")])))
-        XCTAssertEqual(shown.statusText, "Smart Jump accepts up to 16 KiB of text")
+        XCTAssertEqual(shown.status, "Check this input: Smart Jump accepts up to 16 KiB of text.")
         XCTAssertEqual(shown.query, .string(""))
         XCTAssertEqual(shown.answer.state, .object(["query": .string("")]))
     }
@@ -499,10 +499,10 @@ final class SmartJumpScriptTests: XCTestCase {
         XCTAssertEqual(run.requests.map(\.service), [.readSelectedText], "Showing a result must not overwrite the clipboard")
         let shown = try smartJump.view(of: run)
         XCTAssertEqual(shown.query, .string("2+3*4"))
-        XCTAssertEqual(shown.status, "Calculate · Result: 14")
+        XCTAssertEqual(shown.status, "Result: 14")
 
         let submitted = try smartJump.view(of: smartJump.run(SmartJumpDriver.submitted("(4+2)/3"), state: shown.answer.state))
-        XCTAssertEqual(submitted.statusText, "Result: 2")
+        XCTAssertEqual(submitted.status, "Result: 2")
         XCTAssertFalse(submitted.answer.close, "A calculation keeps the view open")
 
         let copied = smartJump.run(.actionChosen("copy_result"), state: submitted.answer.state)

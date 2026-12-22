@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.open-url",
   "name": "Open URL",
   "icon": {"symbol": "link"},
-  "version": "1.0.2",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
     "readiness": "setup_required",

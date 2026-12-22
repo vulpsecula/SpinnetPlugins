@@ -6,13 +6,13 @@
   const allowsZero = commandID === "window.move";
   function parse(value) {
     const parts = typeof value === "string" ? value.split(",") : [];
-    if (parts.length !== 2) throw new Error("Expected two values such as 800, 600 or 50%, 100%");
+    if (parts.length !== 2) throw new Error(spinnet.localized("Enter two values, such as 800, 600 or 50%, 100%."));
     return parts.map((part) => {
       const match = /^\s*(\d+(?:\.\d+)?)(%?)\s*$/.exec(part);
       const amount = match ? Number(match[1]) : NaN;
       const percent = match !== null && match[2] === "%";
       if (!Number.isFinite(amount) || (!allowsZero && amount === 0) || (percent && amount > 100)) {
-        throw new Error("Invalid window value " + part.trim());
+        throw new Error(spinnet.localized("Invalid window value: {value}.", { value: part.trim() }));
       }
       return (extent) => Math.round(percent ? extent * amount / 100 : amount);
     });

@@ -90,16 +90,11 @@ final class SmartJumpDriver {
         var field: PluginViewField? { view.form?.fields.first { $0.key == "query" } }
         /// What the text field holds.
         var query: JSONValue? { field?.value }
-        /// The field's status line, "what · on what".
+        /// The field's status line: what the text would do, and to what.
         var status: String? { field?.status }
-        /// What the status says the text would do.
-        var statusTitle: String? { status.map { String($0.components(separatedBy: " · ")[0]) } }
-        /// What the status says it would do it to.
-        var statusText: String? {
-            guard let status, let range = status.range(of: " · ") else { return nil }
-            return String(status[range.upperBound...])
-        }
     }
+
+    static let waiting = "Type a link, DOI, video ID, path, calculation or search"
 
     static func typed(_ text: String) -> PluginViewEvent {
         .fieldChanged(field: "query", values: .object(["query": .string(text)]))
@@ -119,15 +114,15 @@ final class SmartJumpDriver {
         let shown = try view(of: preview)
         XCTAssertEqual(shown.query, .string(text), file: file, line: line)
         XCTAssertEqual(shown.answer.state, .object(["query": .string(text)]), file: file, line: line)
-        let title = try XCTUnwrap(shown.statusTitle, file: file, line: line)
-        let detail = try XCTUnwrap(shown.statusText, file: file, line: line)
-        switch title {
-        case "Type to preview": return .input
-        case "Check this input": return .refused(detail)
-        case "Calculate":
+        let status = try XCTUnwrap(shown.status, file: file, line: line)
+        func detail(_ prefix: String) -> String? {
+            status.hasPrefix(prefix) ? String(status.dropFirst(prefix.count)) : nil
+        }
+        if status == Self.waiting { return .input }
+        if let reason = detail("Check this input: ") { return .refused(reason) }
+        if let result = detail("Result: ") {
             XCTAssertEqual(shown.view.actions.map(\.title), ["Copy Result"], file: file, line: line)
-            return .calculation(String(detail.dropFirst("Result: ".count)))
-        default: break
+            return .calculation(result)
         }
 
         let submitted = run(Self.submitted(text), state: shown.answer.state, settings: settings)
@@ -139,22 +134,21 @@ final class SmartJumpDriver {
             return .refused("")
         }
         if request.service == .openLocalPath {
-            XCTAssertEqual(title, "Open local file", file: file, line: line)
+            XCTAssertNotNil(detail("Open local file: "), status, file: file, line: line)
             return .localPath(opened)
         }
         XCTAssertEqual(request.service, .openURL, file: file, line: line)
-        switch title {
-        case "Search the web":
-            let engine = detail.dropFirst("Using ".count).components(separatedBy: " · ")[0]
+        if let engine = detail("Search with ")?.components(separatedBy: " (").first {
             return .search(opened, engine: engine)
-        case "Open web address": return .link(opened, .web)
-        case "Open DOI": return .link(opened, .doi)
-        case "Open Bilibili video": return .link(opened, .video)
-        case "Open download link in browser": return .link(opened, .download)
-        default:
-            XCTFail("Unknown status \(title)", file: file, line: line)
-            return .refused(title)
         }
+        let kinds: [(String, SmartJumpTarget)] = [
+            ("Open web address: ", .link(opened, .web)), ("Open DOI: ", .link(opened, .doi)),
+            ("Open Bilibili video: ", .link(opened, .video)),
+            ("Open download link in browser: ", .link(opened, .download))
+        ]
+        if let kind = kinds.first(where: { detail($0.0) != nil }) { return kind.1 }
+        XCTFail("Unknown status \(status)", file: file, line: line)
+        return .refused(status)
     }
 
     /// A Google search for `text`, encoded as RFC 3986 unreserved characters.

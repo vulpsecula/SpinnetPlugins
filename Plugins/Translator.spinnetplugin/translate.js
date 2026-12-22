@@ -7,6 +7,7 @@
   // a key or a translation. It keeps the text in the view's state, so each
   // View Event describes the view afresh.
   const ui = spinnet.ui;
+  const t = spinnet.localized;
   const config = input && typeof input === "object" ? input : {};
 
   // Plugin Settings use DeepL's codes, so a key is also the code DeepL takes.
@@ -58,7 +59,7 @@
 
   function baseURL(value, name) {
     const url = String(value || "").trim().replace(/\/+$/, "");
-    if (!/^https:\/\//.test(url)) throw new SourceSetup("Configure an https address for " + name + " in Translator's Plugin Settings");
+    if (!/^https:\/\//.test(url)) throw new SourceSetup(t("Enter an HTTPS URL for {service} in Translator's Plugin Settings.", { service: name }));
     return url;
   }
 
@@ -99,8 +100,8 @@
           pointer: "/translations/0/text",
           error_pointer: "/message",
           status_messages: {
-            "401": "DeepL rejected the API key", "403": "DeepL rejected the API key",
-            "429": "Too many requests to DeepL; try again shortly", "456": "The DeepL quota is used up"
+            "401": t("DeepL rejected the API key."), "403": t("DeepL rejected the API key."),
+            "429": t("Too many requests to DeepL. Try again shortly."), "456": t("The DeepL quota has been reached.")
           },
           cache: true
         }
@@ -123,9 +124,9 @@
           mode: "show",
           pointer: "/0/0",
           status_messages: {
-            "429": "Google is refusing requests from this network for now; try again later",
-            "403": "Google refused the request",
-            "413": "The text is too long for Google"
+            "429": t("Google is limiting requests from this network. Try again later."),
+            "403": t("Google refused the request."),
+            "413": t("The text is too long for Google.")
           },
           cache: true
         }
@@ -133,14 +134,14 @@
     },
     OpenAI(text, from, into) {
       const model = String(config.openai_model || "").trim();
-      if (model === "") throw new SourceSetup("Choose an OpenAI model in Translator's Plugin Settings");
+      if (model === "") throw new SourceSetup(t("Choose an OpenAI model in Translator's Plugin Settings."));
       // Text mixing languages is translated whole, quoted terms included,
       // rather than handed back because most of it is already in `into`.
       const prompt = "You are a translation engine. Translate the text the user sends into " + into.name + ", " +
         "including every word or phrase in another language, such as quoted terms. " +
         "Reply with the translation only, without quotes, notes, or explanations, and keep its line breaks and formatting.";
       return {
-        title: "OpenAI · " + model,
+        title: "OpenAI " + model,
         fetch: {
           request: {
             method: "POST",
@@ -155,7 +156,7 @@
           mode: "show",
           pointer: "/choices/0/message/content",
           error_pointer: "/error/message",
-          status_messages: { "401": "The service rejected the OpenAI API key" },
+          status_messages: { "401": t("The service rejected the OpenAI API key.") },
           cache: true
         }
       };
@@ -163,7 +164,7 @@
   };
 
   const sources = Array.isArray(config.sources) ? config.sources : [];
-  if (sources.length === 0) throw new Error("Turn on a translation source in Translator's Plugin Settings");
+  if (sources.length === 0) throw new Error(t("Turn on a translation source in Translator's Plugin Settings."));
   for (const name of sources) {
     if (!Object.prototype.hasOwnProperty.call(adapters, name)) throw new Error("Unknown translation source " + name);
   }
@@ -201,7 +202,7 @@
     const id = Object.keys(languages).find((code) => languages[code].detected === primary);
     if (id === undefined) return { from: null, subtitle: undefined };
     const from = language(id);
-    return { from, subtitle: "Detected " + (from.detected === source.detected ? source : from).name };
+    return { from, subtitle: t("Detected {language}", { language: t((from.detected === source.detected ? source : from).name) }) };
   }
 
   // The field holds the text, whether it was selected, copied or typed, so
@@ -216,14 +217,14 @@
       ? [ui.section({ id: "too_long", text: tooLongMessage })]
       : found === null ? [] : sourceSections(text, found.from, target);
     const view = ui.view({
-      title: "Translate",
+      title: t("Translate"),
       subtitle: found === null ? undefined : found.subtitle,
       // The languages are changed where the translation is read.
       settings: [ui.setting("source_language", { swapWith: "target_language" }), ui.setting("target_language"),
                  ui.setting("auto_detect")],
       form: ui.form({
         submitOnReturn: true,
-        fields: [ui.multilineTextField({ key: "text", title: "Text", placeholder: "Text to translate",
+        fields: [ui.multilineTextField({ key: "text", title: t("Text"), placeholder: t("Text to translate"),
                                          value: next.draft !== undefined ? next.draft : text || "" })]
       }),
       detail: sections.length > 0 ? ui.detail({ sections }) : undefined
@@ -240,7 +241,7 @@
   // one may not fit; the view then says so rather than ending.
   const maximumViewBytes = 256 * 1024;
   const maximumStateBytes = 64 * 1024;
-  const tooLongMessage = "The text is too long to translate at once. Select a shorter part.";
+  const tooLongMessage = t("The text is too long to translate at once. Select a shorter part.");
 
   function utf8Length(json) {
     let bytes = 0;

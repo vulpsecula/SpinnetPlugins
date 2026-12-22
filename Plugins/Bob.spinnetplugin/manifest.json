@@ -4,7 +4,7 @@
   "id": "com.spinnet.bob",
   "name": "Bob",
   "icon": {"image": "icons/app.png"},
-  "version": "1.1.1",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "read_selected_text", "read_current_clipboard"],
   "optional_capabilities": ["read_current_clipboard"],
@@ -46,23 +46,23 @@
   "commands": [{
     "id": "bob.selection_translate",
     "icon": {"symbol": "translate"},
-    "title": "Translate Selection with Bob",
-    "description": "Reads the selection and asks Bob to translate it. With nothing selected, opens Bob's input window; when Spinnet cannot read the selection, Bob reads it itself.",
+    "title": "Translate Selection",
+    "description": "Translates the selected text with Bob. Opens Bob's input window if nothing is selected, or lets Bob read the selection if Spinnet cannot.",
     "execution": "javascript",
     "is_configurable": false,
     "script": "translate.js"
   }, {
     "id": "bob.snip_translate",
     "icon": {"symbol": "text.viewfinder"},
-    "title": "Capture and Translate with Bob",
-    "description": "Asks Bob to capture a screen region and display its translation.",
+    "title": "Translate Screenshot",
+    "description": "Captures a screen area and translates it with Bob.",
     "execution": "javascript",
     "is_configurable": false,
     "script": "translate.js"
   }, {
     "id": "bob.input_translate",
     "icon": {"symbol": "keyboard"},
-    "title": "Translate Input with Bob",
+    "title": "Translate Input",
     "description": "Opens Bob's input window so you can enter text for translation.",
     "execution": "javascript",
     "is_configurable": false,
@@ -70,16 +70,16 @@
   }, {
     "id": "bob.pasteboard_translate",
     "icon": {"symbol": "doc.on.clipboard"},
-    "title": "Translate Clipboard with Bob",
-    "description": "Asks Bob to read the clipboard and display its translation.",
+    "title": "Translate Clipboard",
+    "description": "Translates the clipboard with Bob.",
     "execution": "javascript",
     "is_configurable": false,
     "script": "translate.js"
   }, {
     "id": "bob.translate_text",
     "icon": {"symbol": "text.bubble"},
-    "title": "Translate Configured Text with Bob",
-    "description": "Sends the configured text to Bob, which displays the translation.",
+    "title": "Translate Text",
+    "description": "Translates this Slot's text with Bob.",
     "execution": "javascript",
     "is_configurable": true,
     "script": "translate.js",

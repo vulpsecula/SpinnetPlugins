@@ -16,7 +16,9 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# The tests copy the real Cut package, so follow its released version.
+# The tests copy the real Cut and Spotify packages, so follow their versions.
+SPOTIFY_VERSION = json.loads((ROOT / "Plugins/Spotify.spinnetplugin/manifest.json").read_text())["version"]
+SPOTIFY_TAG = f"com.spinnet.external.spotify/v{SPOTIFY_VERSION}"
 CUT_VERSION = json.loads((ROOT / "Plugins/Cut.spinnetplugin/manifest.json").read_text())["version"]
 CUT_TAG = f"com.spinnet.builtin.cut/v{CUT_VERSION}"
 REPOSITORY = "vulpsecula/SpinnetPlugins"
@@ -107,11 +109,10 @@ class DeterministicArchives(DisposablePlugins):
         (self.spotify / "nested/._data.json").write_bytes(b"resource fork")
         archive = zipfile.ZipFile(io.BytesIO(release.build_archive(self.spotify)))
         names = [info.filename for info in archive.infolist()]
-        self.assertEqual(names, [
-            "Spotify.spinnetplugin/", "Spotify.spinnetplugin/LICENSE", "Spotify.spinnetplugin/NOTICE",
-            "Spotify.spinnetplugin/actions.js", "Spotify.spinnetplugin/manifest.json",
-            "Spotify.spinnetplugin/nested/", "Spotify.spinnetplugin/nested/data.json",
-        ])
+        shipped = [path.relative_to(self.spotify.parent).as_posix() + ("/" if path.is_dir() else "")
+                   for path in self.spotify.rglob("*") if path.name not in (".DS_Store", "._data.json")]
+        self.assertEqual(names, sorted(["Spotify.spinnetplugin/", *shipped]))
+        self.assertIn("Spotify.spinnetplugin/nested/data.json", names)
         self.assertEqual(archive.read("Spotify.spinnetplugin/NOTICE"), (self.spotify / "NOTICE").read_bytes())
         for info in archive.infolist():
             self.assertEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
@@ -157,7 +158,7 @@ class ReleasePlans(DisposablePlugins):
         plan = release.plan(self.plugins, FakeReleases(), REPOSITORY)
         self.assertEqual([(item.tag, item.asset, item.released) for item in plan], [
             (CUT_TAG, "com.spinnet.builtin.cut.spinnetplugin.zip", False),
-            ("com.spinnet.external.spotify/v1.2.0", "com.spinnet.external.spotify.spinnetplugin.zip", False),
+            (SPOTIFY_TAG, "com.spinnet.external.spotify.spinnetplugin.zip", False),
         ])
         self.assertEqual(plan[1].archive, release.build_archive(self.spotify))
 
@@ -165,7 +166,7 @@ class ReleasePlans(DisposablePlugins):
         key, asset = self.published(self.spotify)
         plan = release.plan(self.plugins, FakeReleases({key: asset}), REPOSITORY)
         self.assertEqual({item.tag: item.released for item in plan}, {
-            CUT_TAG: False, "com.spinnet.external.spotify/v1.2.0": True,
+            CUT_TAG: False, SPOTIFY_TAG: True,
         })
 
     def test_changed_contents_without_a_version_bump_are_refused(self):
@@ -176,16 +177,17 @@ class ReleasePlans(DisposablePlugins):
         with self.assertRaises(release.ReleaseError) as refusal:
             release.plan(self.plugins, FakeReleases({key: asset}), REPOSITORY)
         message = str(refusal.exception)
-        for text in ("com.spinnet.external.spotify/v1.2.0", "actions.js", "added.js", "bump its version"):
+        for text in (SPOTIFY_TAG, "actions.js", "added.js", "bump its version"):
             self.assertIn(text, message)
 
     def test_a_bumped_version_is_planned_after_an_earlier_release(self):
         key, asset = self.published(self.spotify)
         manifest = self.manifest(self.spotify)
-        manifest["version"] = "1.2.1"
+        major, minor, patch = SPOTIFY_VERSION.split(".")
+        bumped = manifest["version"] = f"{major}.{minor}.{int(patch) + 1}"
         self.write_manifest(self.spotify, manifest)
         plan = release.plan(self.plugins, FakeReleases({key: asset}), REPOSITORY)
-        self.assertIn(("com.spinnet.external.spotify/v1.2.1", False), [(item.tag, item.released) for item in plan])
+        self.assertIn((f"com.spinnet.external.spotify/v{bumped}", False), [(item.tag, item.released) for item in plan])
 
     def test_a_renamed_package_folder_counts_as_changed_contents(self):
         key, asset = self.published(self.spotify)
@@ -217,8 +219,8 @@ class ReleasePlans(DisposablePlugins):
     def test_only_plans_the_named_plugins_and_asks_about_nothing_else(self):
         source = FakeReleases()
         plan = release.plan(self.plugins, source, REPOSITORY, only=["com.spinnet.external.spotify"])
-        self.assertEqual([item.tag for item in plan], ["com.spinnet.external.spotify/v1.2.0"])
-        self.assertEqual(source.asked, [("com.spinnet.external.spotify/v1.2.0",
+        self.assertEqual([item.tag for item in plan], [SPOTIFY_TAG])
+        self.assertEqual(source.asked, [(SPOTIFY_TAG,
                                          "com.spinnet.external.spotify.spinnetplugin.zip")])
 
     def test_only_refuses_an_id_no_package_has(self):
@@ -268,7 +270,7 @@ def github_release(tag, assets=(), draft=False, prerelease=False):
 
 
 class BlockedReleases(DisposablePlugins):
-    SPOTIFY = "com.spinnet.external.spotify/v1.2.0"
+    SPOTIFY = SPOTIFY_TAG
     SPOTIFY_ASSET = "com.spinnet.external.spotify.spinnetplugin.zip"
     CUT = CUT_TAG
 
@@ -293,7 +295,7 @@ class BlockedReleases(DisposablePlugins):
                                   github_release("com.spinnet.external.spotify/v1.5.0-beta", prerelease=True),
                                   github_release("com.spinnet.builtin.cut/v9.0.0")])
         versions = release.GitHubReleases(REPOSITORY, gh=gh).released_versions("com.spinnet.external.spotify")
-        self.assertEqual(sorted(versions), ["1.2.0", "1.5.0-beta"])
+        self.assertEqual(sorted(versions), [SPOTIFY_VERSION, "1.5.0-beta"])
 
     def test_publish_releases_the_others_and_exits_with_failure_naming_the_blocked_plugin(self):
         gh = FakeGitHub(tags=[self.SPOTIFY])

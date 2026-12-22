@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.copy-selected-text",
   "name": "Copy Selected Text",
   "icon": {"symbol": "doc.on.doc"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_selected_text",

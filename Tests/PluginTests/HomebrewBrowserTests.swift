@@ -76,7 +76,7 @@ final class HomebrewBrowserTests: XCTestCase {
 
     func testNineEntrypointsRefreshCatalogBeforeRelatedReads() throws {
         let manifest = try plugin().manifest
-        XCTAssertEqual(manifest.version, "2.5.9"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
+        XCTAssertEqual(manifest.version, "2.6.0"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
         XCTAssertEqual(manifest.commands.count, 9)
         XCTAssertNil(manifest.scope(for: .controlExternalApp))
         for command in manifest.commands {
@@ -140,7 +140,7 @@ final class HomebrewBrowserTests: XCTestCase {
         ])
         let list = try XCTUnwrap(result.page?.collection)
         XCTAssertEqual(list.total, 4); XCTAssertEqual(Set(list.items.map(\.id)).count, 4)
-        XCTAssertEqual(Set(list.sections.compactMap(\.title)), ["Pinned Formulae", "Cask Apps", "Dependencies", "Formulae"])
+        XCTAssertEqual(Set(list.sections.compactMap(\.title)), ["Pinned Formulae", "Casks", "Dependencies", "Formulae"])
         let filtered = try field(result, "query-list", "user/tap")
         XCTAssertEqual(filtered.page?.collection?.total, 1)
         XCTAssertNil(filtered.operation); XCTAssertTrue(filtered.page?.sources.isEmpty == true)
@@ -227,14 +227,14 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertTrue(list.items.allSatisfy { $0.accessory == nil })
         XCTAssertFalse(list.items.first(where: { $0.title == "pinned" })?.actions?.contains("include") == true)
         guard case .actions(_, let initialButtons)? = listed.page?.component("selection-controls") else { return XCTFail("Missing selection controls") }
-        XCTAssertEqual(initialButtons.map(\.title), ["Upgrade All Formulae", "Upgrade All Cask Apps", "Select All", "Deselect All"])
+        XCTAssertEqual(initialButtons.map(\.title), ["Upgrade All Formulae", "Upgrade All Casks", "Select All", "Deselect All"])
 
         let selected = try press(listed, "select-all")
         let included = try XCTUnwrap(selected.page?.collection).items.filter { $0.marks.contains("included") }
         XCTAssertEqual(Set(included.map(\.title)), Set(["wget", "firefox"]))
         guard case .actions(_, let selectedButtons)? = selected.page?.component("selection-controls") else { return XCTFail("Missing selection controls") }
-        XCTAssertEqual(selectedButtons.map(\.title), ["Upgrade All Formulae", "Upgrade All Cask Apps", "Upgrade 1 Selected Formulae",
-            "Preview Selected Formulae", "Upgrade 1 Selected Cask Apps", "Preview Selected Cask Apps", "Select All", "Deselect All"])
+        XCTAssertEqual(selectedButtons.map(\.title), ["Upgrade All Formulae", "Upgrade All Casks", "Upgrade 1 Selected Formulae",
+            "Preview Selected Formulae", "Upgrade 1 Selected Casks", "Preview Selected Casks", "Select All", "Deselect All"])
     }
     func testUpgradeAllUsesEachKindsLoadedUnpinnedPackagesWithEmptySelection() throws {
         let opened = try open("brew.outdated")
@@ -352,7 +352,7 @@ final class HomebrewBrowserTests: XCTestCase {
         let admitted = try render(event: .operationFinished(id: "brew-task", perform: "tools.startTask", outcome: .succeeded), state: run.state)
         let task: JSONValue = .object(["id": .string("silent-cleanup"), "kind": .string("task"), "tool": .string("homebrew"), "status": .string("ended"), "output": .string(""), "log": .array([]), "result": .object(["outcome": .string("completed")])])
         let finished = try render(event: .sourceDelivered(page: "homebrew-task", source: "brew-activities", sequence: 1, result: .array([task]), failure: nil), state: admitted.state)
-        XCTAssertEqual(try text(finished, "task-status"), "completed")
+        XCTAssertEqual(try text(finished, "task-status"), "Completed.")
         XCTAssertEqual(try text(finished, "task-output"), "Completed with no output.")
         XCTAssertNil(finished.operation, "Rendering a silent completion must not retry cleanup")
     }
@@ -599,7 +599,7 @@ final class HomebrewBrowserTests: XCTestCase {
         let listed = try deliver(open("brew.services"), .object(["services": .array([.object(["name": .string("system-redis"), "status": .string("started"), "user_owned": .bool(false)])])]))
         let item = try XCTUnwrap(listed.page?.collection?.items.first)
         XCTAssertNil(item.accessory)
-        XCTAssertTrue(item.subtitle?.contains("Managed outside your user account") == true)
+        XCTAssertTrue(item.subtitle?.contains("managed outside your user account") == true)
         XCTAssertEqual(item.actions, [])
         XCTAssertNil(try row(listed, named: "system-redis").operation)
     }
@@ -710,7 +710,7 @@ final class HomebrewBrowserTests: XCTestCase {
             XCTAssertNil(failed.operation)
             let local = try press(failed,"local-catalog")
             XCTAssertNil(local.operation)
-            XCTAssertTrue(try text(local,"notice").contains("last locally available"))
+            XCTAssertTrue(try text(local,"notice").contains("Showing local data"))
             XCTAssertEqual(try source(local).input.value(atPointer:"/operation"),.string("outdated"))
             let retry = try press(failed,"retry-catalog")
             XCTAssertEqual(retry.operation?.input.value(atPointer:"/operation"),.string("refreshCatalog"))

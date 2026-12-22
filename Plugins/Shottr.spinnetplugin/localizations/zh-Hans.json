@@ -1,0 +1,23 @@
+{
+  "Shottr": "Shottr",
+  "Capture Area": "截取区域",
+  "Captures a screen area with Shottr, using Shottr's Screen Recording permission.": "用 Shottr 截取屏幕区域，使用 Shottr 的屏幕录制权限。",
+  "Capture Full Screen": "截取全屏",
+  "Captures the full screen with Shottr, using Shottr's Screen Recording permission.": "用 Shottr 截取全屏，使用 Shottr 的屏幕录制权限。",
+  "Capture Window": "截取窗口",
+  "Captures a window with Shottr, using Shottr's Screen Recording permission.": "用 Shottr 截取窗口，使用 Shottr 的屏幕录制权限。",
+  "Repeat Area Capture": "重复区域截图",
+  "Captures the previous area again with Shottr.": "用 Shottr 再次截取上次的区域。",
+  "Scrolling Capture": "滚动截图",
+  "Captures content while scrolling down with Shottr.": "用 Shottr 边向下滚动边截取内容。",
+  "Reverse Scrolling Capture": "反向滚动截图",
+  "Captures content while scrolling up with Shottr.": "用 Shottr 边向上滚动边截取内容。",
+  "Delayed Capture": "延时截图",
+  "Captures with Shottr after the chosen delay.": "在设定的延时后用 Shottr 截图。",
+  "Delay": "延时",
+  "3 seconds": "3 秒",
+  "5 seconds": "5 秒",
+  "10 seconds": "10 秒",
+  "Append Capture": "追加截图",
+  "Adds another capture to the current Shottr screenshot.": "向当前 Shottr 截图追加新截图。"
+}

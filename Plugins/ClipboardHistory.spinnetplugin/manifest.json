@@ -4,7 +4,7 @@
   "id": "com.spinnet.clipboard-history",
   "name": "Clipboard History",
   "icon": {"symbol": "list.clipboard"},
-  "version": "1.1.1",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_clipboard_history"],
   "capability_scopes": [{
@@ -22,7 +22,7 @@
   },
   "commands": [{
     "id": "history.browse",
-    "title": "Browse Clipboard History",
+    "title": "Clipboard History",
     "execution": "javascript",
     "is_configurable": false,
     "script": "browse.js"

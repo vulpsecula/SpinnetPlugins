@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.cut",
   "name": "Cut",
   "icon": {"symbol": "scissors"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
     "readiness": "ready_to_use",

@@ -1,0 +1,9 @@
+{
+  "Screenshot": "截图",
+  "Capture Area": "截取区域",
+  "Captures the part of the screen you drag across; press Esc to cancel.": "截取拖动选取的屏幕区域，按 Esc 取消。",
+  "Capture Full Screen": "截取全屏",
+  "Captures the whole main display at once.": "立即截取整个主显示器。",
+  "Capture Window": "截取窗口",
+  "Captures the window you click; press Esc to cancel.": "截取点按的窗口，按 Esc 取消。"
+}

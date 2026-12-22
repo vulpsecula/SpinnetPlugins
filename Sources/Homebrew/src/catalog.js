@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Presentation policy for Host-projected Homebrew objects. No process or I/O.
+const t = spinnet.localized;
 const brewCatalog = (() => {
   const sections = ["list","search","outdated","update","adopt","services","tap","doctor","cleanup"];
-  const titles = ["Installed","Search","Available Upgrades","Update Catalog","Adopt Apps","Services","Taps","Doctor","Clean Up"];
+  const titles = [t("List"),t("Search"),t("Outdated"),t("Update"),t("Adopt"),t("Services"),t("Tap"),t("Doctor"),t("Cleanup")];
+  // Group IDs in display order. Rows are grouped by ID; only the title is display text.
+  const groupTitles = {running:t("Running"),stopped:t("Stopped"),ready:t("Ready to Adopt"),likely:t("Likely Adoptable"),unlikely:t("Probably Not Adoptable"),cannot:t("Cannot Adopt"),
+    pinnedCasks:t("Pinned Casks"),pinnedFormulae:t("Pinned Formulae"),casks:t("Casks"),formulae:t("Formulae"),dependencies:t("Dependencies"),pinned:t("Pinned")};
   const key = item => item.kind + ":" + item.name;
   function id(value) {
     let a = 2166136261, b = 5381;
@@ -45,16 +49,15 @@ const brewCatalog = (() => {
     return [...new Set(result)];
   }
   function group(item, screen) {
-    if (screen === "outdated") return item.pinned ? "Pinned" : item.kind === "cask" ? "Cask Apps" : "Formulae";
-    if (item.pinned) return item.kind === "cask" ? "Pinned Cask Apps" : "Pinned Formulae";
-    if (item.kind === "cask") return "Cask Apps";
-    return item.installed_as_dependency && !item.installed_on_request ? "Dependencies" : "Formulae";
+    if (screen === "outdated") return item.pinned ? "pinned" : item.kind === "cask" ? "casks" : "formulae";
+    if (item.pinned) return item.kind === "cask" ? "pinnedCasks" : "pinnedFormulae";
+    if (item.kind === "cask") return "casks";
+    return item.installed_as_dependency && !item.installed_on_request ? "dependencies" : "formulae";
   }
   function grouped(items, groupOf) {
     const groups = new Map();
     for (const item of items) { const name = groupOf(item); if (!groups.has(name)) groups.set(name,[]); groups.get(name).push(item); }
-    const order = ["Running","Stopped","Ready to Adopt","Likely Adoptable","Unlikely Adoptions","Cannot Adopt","Pinned Cask Apps","Pinned Formulae","Cask Apps","Formulae","Dependencies","Pinned"];
-    return [...groups].map(([title,items]) => ({id:id(title),title,items})).sort((a,b) => order.indexOf(a.title) - order.indexOf(b.title));
+    return Object.keys(groupTitles).filter(name => groups.has(name)).map(name => ({id:id(name),title:groupTitles[name],items:groups.get(name)}));
   }
   function byteLength(value) {
     const string = JSON.stringify(value);

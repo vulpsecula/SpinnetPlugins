@@ -8,6 +8,7 @@
   // download link goes to the browser, which downloads it. The view keeps
   // the field's text in its state, so each View Event describes it afresh.
   const ui = spinnet.ui;
+  const t = spinnet.localized;
   const config = input && typeof input === "object" ? input : {};
 
   // Text the user must change before Smart Jump can act on it, such as a
@@ -36,7 +37,7 @@
   // variables, functions, exponentiation or evaluation of code. It answers
   // null for text that is not arithmetic at all, and refuses an expression
   // it cannot calculate.
-  const invalidExpression = "Invalid arithmetic expression; use numbers, + − × ÷ and parentheses";
+  const invalidExpression = t("Invalid calculation. Use numbers, + − × ÷ and parentheses.");
 
   function calculate(text) {
     const normalized = text.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
@@ -81,7 +82,7 @@
           value *= factor(depth);
         } else if (take("/")) {
           const divisor = factor(depth);
-          if (divisor === 0) throw new Refusal("Cannot divide by zero");
+          if (divisor === 0) throw new Refusal(t("Cannot divide by zero."));
           value /= divisor;
         } else {
           return finite(value);
@@ -169,7 +170,7 @@
     try {
       return encodeURIComponent(text).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
     } catch (error) {
-      throw new Refusal("The search text cannot be encoded");
+      throw new Refusal(t("The search text contains invalid characters."));
     }
   }
 
@@ -271,7 +272,7 @@
   // not a division missing its numerator. Throws a Refusal for text Smart
   // Jump cannot act on.
   function recognize(original) {
-    if (utf8Length(original) > maximumTextBytes) throw new Refusal("Smart Jump accepts up to 16 KiB of text");
+    if (utf8Length(original) > maximumTextBytes) throw new Refusal(t("Smart Jump accepts up to 16 KiB of text."));
     const text = trimmed(original);
     if (text === "") return { kind: "input" };
     if (text === "/" || text === "~/") return { kind: "path", path: text };
@@ -289,9 +290,9 @@
     const engine = engines()[0];
     const url = engine.url.split("{query}").join(queryValue(text));
     if (Array.from(url).length > maximumLinkLength) {
-      throw new Refusal("The link is longer than " + maximumLinkLength + " characters");
+      throw new Refusal(t("The link is longer than {count} characters.", { count: maximumLinkLength }));
     }
-    if (!isOpenable(url)) throw new Refusal("The search engine " + engine.name + " has no address that can be opened");
+    if (!isOpenable(url)) throw new Refusal(t("Search engine {name} does not have a valid Search URL.", { name: engine.name }));
     return { kind: "search", url, engine: engine.name };
   }
 
@@ -314,32 +315,32 @@
     return url.replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").replace(/^.*@/, "");
   }
 
-  // The status the field shows under its text, "what · on what", the colour
-  // it takes for that kind of target, and the button that does it. Waiting
-  // for text has no colour.
+  // The status the field shows under its text, which says what would happen
+  // to what, the colour it takes for that kind of target, and the button
+  // that does it. Waiting for text has no colour.
   function status(found) {
     switch (found.kind) {
       case "refused":
-        return { title: "Check this input", detail: found.message, accent: "red", verb: "Jump" };
+        return { text: t("Check this input: {reason}", { reason: found.message }), accent: "red", verb: t("Jump") };
       case "input":
-        return { title: "Type to preview", detail: "Link, DOI, video, path, calculation or search", verb: "Jump" };
+        return { text: t("Type a link, DOI, video ID, path, calculation or search"), verb: t("Jump") };
       case "search":
-        return { title: "Search the web", detail: "Using " + found.engine + " · " + host(found.url), accent: "teal",
-                 verb: "Search" };
+        return { text: t("Search with {engine} ({host})", { engine: found.engine, host: host(found.url) }), accent: "teal",
+                 verb: t("Search") };
       case "path":
-        return { title: "Open local file", detail: found.path, accent: "orange", verb: "Open" };
+        return { text: t("Open local file: {path}", { path: found.path }), accent: "orange", verb: t("Open") };
       case "calculation":
-        return { title: "Calculate", detail: "Result: " + found.result, accent: "green", verb: "Calculate" };
+        return { text: t("Result: {result}", { result: found.result }), accent: "green", verb: t("Calculate") };
       default:
-        return Object.assign({ detail: found.url }, linkStatus[found.linkKind]);
+        return linkStatus[found.linkKind]({ url: found.url });
     }
   }
 
   const linkStatus = {
-    web: { title: "Open web address", accent: "blue", verb: "Open" },
-    doi: { title: "Open DOI", accent: "indigo", verb: "Open" },
-    video: { title: "Open Bilibili video", accent: "pink", verb: "Watch" },
-    download: { title: "Open download link in browser", accent: "purple", verb: "Download" }
+    web: (link) => ({ text: t("Open web address: {url}", link), accent: "blue", verb: t("Open") }),
+    doi: (link) => ({ text: t("Open DOI: {url}", link), accent: "indigo", verb: t("Open") }),
+    video: (link) => ({ text: t("Open Bilibili video: {url}", link), accent: "pink", verb: t("Watch") }),
+    download: (link) => ({ text: t("Open download link in browser: {url}", link), accent: "purple", verb: t("Download") })
   };
 
   // Recognizes without throwing: a Refusal becomes what the view shows.
@@ -361,13 +362,13 @@
     const line = status(found);
     const kept = utf8Length(JSON.stringify(query)) <= maximumKeptBytes ? query : "";
     const view = ui.view({
-      title: "Smart Jump",
+      title: t("Smart Jump"),
       form: ui.form({
         submitTitle: line.verb,
-        fields: [ui.textField({ key: "query", title: "Text", placeholder: "Text, link, path or calculation", value: kept,
-                                accent: line.accent, status: line.title + " · " + line.detail })]
+        fields: [ui.textField({ key: "query", title: t("Text"), placeholder: t("Text, link, path or calculation"), value: kept,
+                                accent: line.accent, status: line.text })]
       }),
-      actions: found.kind === "calculation" ? [ui.action({ id: "copy_result", title: "Copy Result" })] : undefined
+      actions: found.kind === "calculation" ? [ui.action({ id: "copy_result", title: t("Copy Result") })] : undefined
     });
     return ui.show(view, { state: { query: kept }, toast });
   }
@@ -377,7 +378,7 @@
     // for text instead of failing.
     const selected = spinnet.selection.readText({ best_effort: true });
     const text = typeof selected === "string" ? trimmed(selected) : "";
-    if (utf8Length(text) > maximumTextBytes) return ui.toast("Smart Jump accepts up to 16 KiB of text");
+    if (utf8Length(text) > maximumTextBytes) return ui.toast(t("Smart Jump accepts up to 16 KiB of text."));
     const found = preview(text);
     return jump(found) ? null : show(text, found);
   }
@@ -392,14 +393,14 @@
       const query = String(event.values.query ?? "");
       const found = preview(query);
       if (jump(found)) return ui.close();
-      return show(query, found, found.kind === "input" ? "Enter text to jump" : undefined);
+      return show(query, found, found.kind === "input" ? t("Enter text to jump.") : undefined);
     }
     case "action_chosen": {
       if (event.action !== "copy_result") return null;
       const found = preview(current.query);
-      if (found.kind !== "calculation") return show(current.query, found, "There is no calculation result to copy");
+      if (found.kind !== "calculation") return show(current.query, found, t("There is no calculation result to copy."));
       spinnet.clipboard.write(found.result);
-      return show(current.query, found, "Copied");
+      return show(current.query, found, t("Copied"));
     }
     default:
       return null;

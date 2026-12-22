@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.service",
   "name": "Run macOS Service",
   "icon": {"symbol": "gearshape.2"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "preset": {
     "readiness": "setup_required",
@@ -21,7 +21,7 @@
       "configuration_field": {
         "kind": "text",
         "title": "macOS Service",
-        "placeholder": "Exact title from the active app's Services menu"
+        "placeholder": "Exact title from the active App's Services menu"
       }
     }
   ]

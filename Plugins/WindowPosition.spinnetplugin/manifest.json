@@ -4,7 +4,7 @@
   "id": "com.spinnet.window-position",
   "name": "Window Position",
   "icon": {"symbol": "rectangle.split.2x1"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["position_focused_window"],
   "preset": {

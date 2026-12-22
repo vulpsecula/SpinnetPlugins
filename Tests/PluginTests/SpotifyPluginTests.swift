@@ -63,7 +63,7 @@ extension SpotifyPluginTests {
         guard case .succeeded(let answer) = runner.invoke(action, using: registry).terminal else {
             return XCTFail("The user's next explicit Action should run after connection")
         }
-        XCTAssertEqual(answer.value(atPointer: "/toast"), .string("Play/Pause sent to Spotify."))
+        XCTAssertEqual(answer.value(atPointer: "/toast"), .string("Play / Pause sent to Spotify."))
         XCTAssertEqual(playbackRequests, [.object(["bundle_id": .string("com.spotify.client"), "operation": .string("play_pause")])])
 
         for unavailable in [ExternalAppConnectionStatus.notRunning, .permissionDenied] {
@@ -97,11 +97,11 @@ extension SpotifyPluginTests {
         }
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let plugin = try PluginUnderTest(packageAt: installed.rootURL)
-        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: installed.rootURL.path)), Set(["manifest.json", "actions.js", "LICENSE", "NOTICE"]))
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: installed.rootURL.path)), Set(["manifest.json", "actions.js", "icons", "localizations", "LICENSE", "NOTICE"]))
         let answer = try helper.run(PluginTestInvocation("spotify.toggle"), of: plugin,
             answering: RecordedHostServices(operations: ["apps.perform": .value(.null)])).answer()
         XCTAssertNil(answer.description)
-        XCTAssertEqual(answer.toast, "Play/Pause sent to Spotify.")
+        XCTAssertEqual(answer.toast, "Play / Pause sent to Spotify.")
         XCTAssertNil(answer.operation)
     }
 }
@@ -113,7 +113,7 @@ extension SpotifyPluginTests {
         for (command, operation, feedback) in [
             ("spotify.play", "play", "Play sent to Spotify."),
             ("spotify.pause", "pause", "Pause sent to Spotify."),
-            ("spotify.previous", "previous", "Previous sent to Spotify.")
+            ("spotify.previous", "previous", "Previous Track sent to Spotify.")
         ] {
             let services = RecordedHostServices(operations: ["apps.perform": .value(.null)])
             let run = helper.run(PluginTestInvocation(command), of: plugin, answering: services)
@@ -154,8 +154,8 @@ extension SpotifyPluginTests {
         for (outcome, feedback) in [
             ("changed", "Spotify track changed."),
             ("unconfirmed", "No track change confirmed. Check Spotify's queue."),
-            ("no_current_track", "No current track. Choose a song in Spotify."),
-            ("stopped", "Spotify playback is stopped. Choose a song or resume playback.")
+            ("no_current_track", "No current track. Choose a track in Spotify."),
+            ("stopped", "Spotify playback is stopped. Choose a track or resume playback.")
         ] {
             let services = RecordedHostServices(operations: ["apps.perform": .value(.object(["outcome": .string(outcome)]))])
             let run = helper.run(PluginTestInvocation("spotify.next"), of: plugin, answering: services)
@@ -197,7 +197,7 @@ extension SpotifyPluginTests {
             answering: RecordedHostServices(operations: ["apps.perform": .value(.null)]))
         let answer = try run.answer()
         XCTAssertNil(answer.description)
-        XCTAssertEqual(answer.toast, "Play/Pause sent to Spotify.")
+        XCTAssertEqual(answer.toast, "Play / Pause sent to Spotify.")
         XCTAssertEqual(run.requests.count, 1)
         XCTAssertEqual(run.requests.first?.input.value(atPointer: "/operation"), .string("play_pause"))
     }
@@ -378,7 +378,7 @@ extension SpotifyPluginTests {
             (40, JSONValue.object(["volume": .number(17)]), "Spotify mute change was not confirmed. Current volume: 17%."),
             (0, .object(["volume": .number(0)]), "Spotify mute change was not confirmed. Current volume: 0%."),
             (0, .object(["volume": .number(31)]), "Spotify unmuted: 31%."),
-            (40, .null, "Spotify mute request was sent; the current volume could not be confirmed.")
+            (40, .null, "Mute sent to Spotify, but the volume could not be confirmed.")
         ] {
             let services = RecordedHostServices(operations: [
                 "apps.perform": .answer { input in input.value(atPointer: "/operation") == .string("volume") ? .object(["volume": .number(Double(initial))]) : observed },

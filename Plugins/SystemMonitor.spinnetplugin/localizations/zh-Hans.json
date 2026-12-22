@@ -1,0 +1,20 @@
+{
+  "System Monitor": "系统监视器",
+  "Shows CPU, memory, available disk space and battery. Refreshes only while visible; pin the panel to keep it open.": "显示 CPU、内存、可用磁盘空间和电池。仅在可见时刷新，固定面板可保持打开。",
+  "Unavailable": "不可用",
+  "No battery or unavailable": "无电池或不可用",
+  "Refreshes only while visible. Pin to keep it open.": "仅在可见时刷新。固定后可保持打开。",
+  "CPU": "CPU",
+  "Memory": "内存",
+  "Disk free": "磁盘可用",
+  "Battery": "电池",
+  "CPU, all cores": "CPU，全部核心",
+  "Memory used": "已用内存",
+  "Startup disk available": "启动磁盘可用空间",
+  "Internal battery": "内置电池",
+  "Memory: active, wired and compressed": "内存：活跃、联动和已压缩",
+  "Busy since the last update": "上次更新以来的占用率",
+  "Physical memory": "物理内存",
+  "Volume capacity": "宗卷容量",
+  "Power source": "电源"
+}

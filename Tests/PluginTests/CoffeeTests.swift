@@ -79,7 +79,7 @@ final class CoffeeTests: XCTestCase {
         XCTAssertEqual(page.page?.id, "coffee")
         XCTAssertEqual(page.choice(of: "mode"), "duration")
         XCTAssertEqual(page.text(of: "minutes"), "5")
-        XCTAssertEqual(page.toasts.last, "Keep Awake’s access was denied or revoked. Review its Capabilities in Privacy & Permissions.")
+        XCTAssertEqual(page.toasts.last, "Keep Awake’s access was denied or revoked. Check its permissions in Privacy & Permissions.")
         XCTAssertEqual(page.performed.count, 1)
         try page.choose("manual", in: "mode")
         XCTAssertEqual(page.performed.count, 1)
@@ -93,7 +93,7 @@ final class CoffeeTests: XCTestCase {
         let answer = try helper.run(PluginTestInvocation("coffee.app"), of: plugin, answering: RecordedHostServices(
             operations: ["apps.frontmost": .value(.null)], keepAwake: RecordedKeepAwake())).answer()
         XCTAssertEqual(answer.page?.id, "coffee")
-        XCTAssertEqual(answer.toast, "No App in front. Switch to an ordinary App, then start again.")
+        XCTAssertEqual(answer.toast, "No App in front. Switch to an App and try again.")
         XCTAssertNil(answer.operation)
     }
 
@@ -299,7 +299,7 @@ final class CoffeeTests: XCTestCase {
         XCTAssertEqual(recorded.power.count, 0)
         let completed = try helper.run(PluginTestInvocation("coffee.app", event: outcome.delivery, state: run.answer().state),
             of: plugin, answering: services).answer()
-        XCTAssertEqual(completed.toast, "The Host could not start the effect. No new keep-awake effect was created.")
+        XCTAssertEqual(completed.toast, "Spinnet could not start Keep Awake.")
         XCTAssertNil(completed.operation)
     }
 }

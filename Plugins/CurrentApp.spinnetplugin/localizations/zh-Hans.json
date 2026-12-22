@@ -1,0 +1,18 @@
+{
+  "Current App": "当前 App",
+  "Close Window": "关闭窗口",
+  "Shows the App in front with Close Window offered first.": "显示前台 App，并优先提供“关闭窗口”。",
+  "Quit App": "退出 App",
+  "Shows the App in front with Quit offered first.": "显示前台 App，并优先提供“退出”。",
+  "Review the App in front, then choose Close Window, Quit or Force Quit.": "查看前台 App，然后选择“关闭窗口”、“退出”或“强制退出”。",
+  "Close {app}'s Window": "关闭 {app} 的窗口",
+  "Quit {app}": "退出 {app}",
+  "No App in front": "当前没有前台 App",
+  "No bundle ID": "无 Bundle ID",
+  "Quit is unavailable for this App. Choose another option, or click Refresh.": "此 App 无法使用“退出”。选择其他选项，或点按“刷新”。",
+  "Close Window is unavailable for this App. Choose another option, or click Refresh.": "此 App 无法使用“关闭窗口”。选择其他选项，或点按“刷新”。",
+  "Force Quit discards unsaved changes. Spinnet asks to confirm before quitting.": "强制退出会丢失未存储的更改。Spinnet 会在退出前请求确认。",
+  "Force Quit {app}": "强制退出 {app}",
+  "This view stays on the App shown here. Click Refresh to load the App now in front.": "此视图会停留在当前显示的 App。点按“刷新”可加载当前的前台 App。",
+  "Refresh": "刷新"
+}

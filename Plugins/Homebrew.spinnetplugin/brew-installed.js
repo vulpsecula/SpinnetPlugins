@@ -1,9 +1,13 @@
 const entryMode = "list";
 // SPDX-License-Identifier: MIT
 // Presentation policy for Host-projected Homebrew objects. No process or I/O.
+const t = spinnet.localized;
 const brewCatalog = (() => {
   const sections = ["list","search","outdated","update","adopt","services","tap","doctor","cleanup"];
-  const titles = ["Installed","Search","Available Upgrades","Update Catalog","Adopt Apps","Services","Taps","Doctor","Clean Up"];
+  const titles = [t("List"),t("Search"),t("Outdated"),t("Update"),t("Adopt"),t("Services"),t("Tap"),t("Doctor"),t("Cleanup")];
+  // Group IDs in display order. Rows are grouped by ID; only the title is display text.
+  const groupTitles = {running:t("Running"),stopped:t("Stopped"),ready:t("Ready to Adopt"),likely:t("Likely Adoptable"),unlikely:t("Probably Not Adoptable"),cannot:t("Cannot Adopt"),
+    pinnedCasks:t("Pinned Casks"),pinnedFormulae:t("Pinned Formulae"),casks:t("Casks"),formulae:t("Formulae"),dependencies:t("Dependencies"),pinned:t("Pinned")};
   const key = item => item.kind + ":" + item.name;
   function id(value) {
     let a = 2166136261, b = 5381;
@@ -46,16 +50,15 @@ const brewCatalog = (() => {
     return [...new Set(result)];
   }
   function group(item, screen) {
-    if (screen === "outdated") return item.pinned ? "Pinned" : item.kind === "cask" ? "Cask Apps" : "Formulae";
-    if (item.pinned) return item.kind === "cask" ? "Pinned Cask Apps" : "Pinned Formulae";
-    if (item.kind === "cask") return "Cask Apps";
-    return item.installed_as_dependency && !item.installed_on_request ? "Dependencies" : "Formulae";
+    if (screen === "outdated") return item.pinned ? "pinned" : item.kind === "cask" ? "casks" : "formulae";
+    if (item.pinned) return item.kind === "cask" ? "pinnedCasks" : "pinnedFormulae";
+    if (item.kind === "cask") return "casks";
+    return item.installed_as_dependency && !item.installed_on_request ? "dependencies" : "formulae";
   }
   function grouped(items, groupOf) {
     const groups = new Map();
     for (const item of items) { const name = groupOf(item); if (!groups.has(name)) groups.set(name,[]); groups.get(name).push(item); }
-    const order = ["Running","Stopped","Ready to Adopt","Likely Adoptable","Unlikely Adoptions","Cannot Adopt","Pinned Cask Apps","Pinned Formulae","Cask Apps","Formulae","Dependencies","Pinned"];
-    return [...groups].map(([title,items]) => ({id:id(title),title,items})).sort((a,b) => order.indexOf(a.title) - order.indexOf(b.title));
+    return Object.keys(groupTitles).filter(name => groups.has(name)).map(name => ({id:id(name),title:groupTitles[name],items:groups.get(name)}));
   }
   function byteLength(value) {
     const string = JSON.stringify(value);
@@ -103,7 +106,7 @@ const brewCatalog = (() => {
     try {
       const saved = spinnet.storage.get(prefix + slot);
       return cacheMemo[slot] = saved && saved.generation === s.caches[slot] ? saved.data : null;
-    } catch (error) { s.error = error.message || "Stored package data is unavailable. Refresh to retry."; return null; }
+    } catch (error) { s.error = t(error.message || "Stored package data is unavailable. Refresh to retry."); return null; }
   }
   function save(slot,data) {
     const generation = s.instance + "-" + (++s.serial);
@@ -112,7 +115,7 @@ const brewCatalog = (() => {
       spinnet.storage.set({key:prefix + slot,value:{generation,data:value}});
       s.caches[slot] = generation; cacheMemo[slot] = value;
       return value;
-    } catch (error) { s.error = error.message || "Package data could not be kept. Refresh to retry."; return null; }
+    } catch (error) { s.error = t(error.message || "Package data could not be saved. Refresh to retry."); return null; }
   }
   function read(input,purpose,slot) { return {input:Object.assign({tool:"homebrew"},input),purpose,slot}; }
   function nextRead() {
@@ -145,7 +148,7 @@ const brewCatalog = (() => {
     s.kind = "both"; s.notice = ""; s.output = ""; s.truncated = false; s.report = "doctor";
     reset.push("section","query-" + section,"kind","report");
     s.error = "";
-    if (["outdated","adopt","tap"].includes(section)) startTask({operation:"refreshCatalog"},"Updating Homebrew Catalog");
+    if (["outdated","adopt","tap"].includes(section)) startTask({operation:"refreshCatalog"},t("Update Homebrew"));
     else refresh();
   }
   function finishCatalogRefresh(useLocal) {
@@ -154,7 +157,7 @@ const brewCatalog = (() => {
     reset.push("section","query-" + route.section,"kind","report");
     s.screen = route.section; s.section = route.section; s.query = route.query; s.kind = route.kind;
     s.caches = {}; Object.keys(cacheMemo).forEach(key => { delete cacheMemo[key]; });
-    s.notice = useLocal ? "Catalog update did not complete. Showing the last locally available Homebrew data." : "Catalog updated.";
+    s.notice = useLocal ? t("Homebrew update did not complete. Showing local data.") : t("Homebrew updated.");
     refresh();
   }
   function showOutput(value,truncated) {
@@ -166,7 +169,7 @@ const brewCatalog = (() => {
   function taskUnavailable() {
     s.waiting = false; s.running = false; s.stopping = false; s.pendingTask = null;
     s.taskInput = null;
-    s.taskResult = {outcome:"unknown",reason:"Final result unavailable; the task is no longer listed."};
+    s.taskResult = {outcome:"unknown",reason:t("Result unavailable. The Task is no longer listed.")};
   }
   function removeCachedPackages(slot,keys) {
     const data = cached(slot);
@@ -215,7 +218,7 @@ const brewCatalog = (() => {
   }
   function selected(item) {
     const selection = cached("selection");
-    if (s.caches.selection && !selection) { s.error = "Upgrade selection is unavailable. Refresh and review the selection before retrying."; return false; }
+    if (s.caches.selection && !selection) { s.error = t("Upgrade selection is unavailable. Refresh and review the selection before retrying."); return false; }
     return !item.pinned && (selection && selection.included || []).includes(model.key(item));
   }
   function details(item) {
@@ -240,11 +243,17 @@ const brewCatalog = (() => {
     showOutput("",false);
     operation = spinnet.tools.startTask.operation(Object.assign({tool:"homebrew"},task),{id:"brew-task",notify:true});
   }
+  // Whole sentences, so each reads naturally in every language.
+  function taskTitle(action,name) {
+    return {install:t("Install {name}",{name}),upgrade:t("Upgrade {name}",{name}),uninstall:t("Uninstall {name}",{name}),pin:t("Pin {name}",{name}),unpin:t("Unpin {name}",{name}),
+      serviceStart:t("Start {name}",{name}),serviceStop:t("Stop {name}",{name}),serviceRestart:t("Restart {name}",{name}),
+      tap:t("Add Tap {name}",{name}),untap:t("Remove Tap {name}",{name}),trust:t("Trust Tap {name}",{name}),untrust:t("Untrust Tap {name}",{name})}[action];
+  }
   function packageTask(action,item) {
     if (!["install","upgrade","uninstall","pin","unpin"].includes(action)) return;
     if (["install","upgrade"].includes(action) && item.disabled) return;
     if (action === "upgrade" && (item.pinned || !item.outdated)) return;
-    startTask({operation:action,kind:item.kind,name:item.name},action[0].toUpperCase() + action.slice(1) + " " + item.name);
+    startTask({operation:action,kind:item.kind,name:item.name},taskTitle(action,item.name));
   }
   function actOnPackage(action,item) {
     if (action === "details") details(item);
@@ -262,23 +271,28 @@ const brewCatalog = (() => {
     const action = model.primary(item);
     if (!["install","upgrade"].includes(action)) return;
     s.origin = {section:s.section,query:s.query,kind:s.kind,screen:s.screen === "tap-details" ? "tap-details" : s.section,tap:s.screen === "tap-details" && s.detail ? s.detail.tap : null};
-    s.screen = "preview"; s.preview = {task:{operation:action,kind:item.kind,name:item.name},title:"Preview " + action + " · " + item.name};
+    s.screen = "preview"; s.preview = {task:{operation:action,kind:item.kind,name:item.name},title:action === "install" ? t("Preview Installing {name}",{name:item.name}) : t("Preview Upgrading {name}",{name:item.name}),taskTitle:taskTitle(action,item.name)};
     request([read({operation:action === "install" ? "previewInstall" : "previewUpgrade",kind:item.kind,names:[item.name]},"preview","preview")]);
+  }
+  function allTitle(kind) { return kind === "cask" ? t("Upgrade All Casks") : t("Upgrade All Formulae"); }
+  function selectedTitle(kind,count) {
+    return kind === "cask" ? t("Upgrade {count} Selected Casks",{count}) : t("Upgrade {count} Selected Formulae",{count});
   }
   function previewSelection(kind) {
     const names = currentPackages().items.filter(item => item.kind === kind && selected(item)).map(item => item.name);
     if (!names.length || names.length > upgradeLimit) return;
     s.origin = {section:s.section,query:s.query,kind:s.kind}; s.screen = "preview";
-    s.preview = {task:{operation:"upgradeSelected",kind,names},title:"Preview selected " + (kind === "cask" ? "Cask Apps" : "Formulae")};
+    s.preview = {task:{operation:"upgradeSelected",kind,names},title:kind === "cask" ? t("Preview Selected Casks") : t("Preview Selected Formulae"),
+      taskTitle:selectedTitle(kind,names.length)};
     request([read({operation:"previewUpgrade",kind,names},"preview","preview")]);
   }
   function ignoredApps() {
     if (!cacheMemo.ignored) {
       try {
         const saved = spinnet.storage.get(prefix + "ignored-apps");
-        if (saved != null && (!Array.isArray(saved) || saved.some(item => typeof item !== "string"))) throw new Error("Ignored Apps data is invalid. Repair Plugin Storage before changing it.");
+        if (saved != null && (!Array.isArray(saved) || saved.some(item => typeof item !== "string"))) throw new Error(t("Ignored Apps data is invalid. Open Library, select Homebrew and choose \"Clear Plugin Data…\" to reset it."));
         cacheMemo.ignored = saved || [];
-      } catch (error) { s.error = error.message || "Ignored Apps could not be read. Retry after repairing Plugin Storage."; return null; }
+      } catch (error) { s.error = t(error.message || "Ignored Apps could not be loaded. Open Library, select Homebrew and choose \"Clear Plugin Data…\", then try again."); return null; }
     }
     return new Set(cacheMemo.ignored);
   }
@@ -288,7 +302,7 @@ const brewCatalog = (() => {
     if (ignored) values.add(identity); else values.delete(identity);
     const next = [...values].slice(-256);
     try { spinnet.storage.set({key:prefix + "ignored-apps",value:next}); cacheMemo.ignored = next; }
-    catch (error) { s.error = error.message || "Ignored Apps could not be saved. Retry after repairing Plugin Storage."; }
+    catch (error) { s.error = t(error.message || "Ignored Apps could not be saved. Open Library, select Homebrew and choose \"Clear Plugin Data…\", then try again."); }
   }
   function returnToList() {
     const route = s.origin || s.returnTo || {section:s.section,query:"",kind:"both"};
@@ -326,7 +340,7 @@ const brewCatalog = (() => {
         s.caches.search = null;
         const query = s.query.trim().toLowerCase();
         if (model.queryValid(query)) request([...(cached("inventory") ? [] : [read({operation:"installed"},"inventory","inventory")]),read({operation:"search",query},"catalog","search")]);
-        else { s.read = null; s.queue = []; s.error = query && query.length >= 2 ? "Use 2–64 package-name characters: letters, numbers, +, _, ., @ or -." : ""; }
+        else { s.read = null; s.queue = []; s.error = query && query.length >= 2 ? t("Enter 2–64 characters: letters, numbers, +, _, ., @ or -.") : ""; }
       }
     } else if (e.field === "kind" && ["both","formula","cask"].includes(e.values.kind)) { s.kind = e.values.kind; reset.push(collectionID()); }
     else if (e.field === "report" && ["doctor","config","version"].includes(e.values.report)) { s.report = e.values.report; refresh("doctor"); }
@@ -335,30 +349,30 @@ const brewCatalog = (() => {
   }
   if (e.type === "source_delivered" && s.read && e.source === s.read.id) {
     const pending = s.read; s.read = null;
-    if (e.failure) { s.error = e.failure.message || "Homebrew could not be read. Retry or update the catalog."; s.queue = []; }
+    if (e.failure) { s.error = t(e.failure.message || "Homebrew data could not be loaded. Refresh or update Homebrew."); s.queue = []; }
     else {
       const result = e.result || {};
       if (save(pending.slot,result)) {
         if (pending.purpose === "details") {
           const item = (result.packages || []).find(item => item.kind === s.detail.kind && item.name === s.detail.name);
-          if (!item) s.error = "Package details are unavailable. Refresh its list before trying again.";
+          if (!item) s.error = t("Package details are unavailable. Refresh to retry.");
         }
-        if (pending.purpose === "preview" && (!result.succeeded || result.available === false)) s.notice = result.summary || result.reason || "Homebrew did not approve this preview.";
+        if (pending.purpose === "preview" && (!result.succeeded || result.available === false)) s.notice = t(result.summary || result.reason || "Homebrew could not complete this preview.");
       }
     }
     nextRead();
   }
   if (e.type === "operation_finished" && e.operation === "brew-task" && s.waiting) {
     s.admitted = e.outcome === "succeeded"; s.waiting = s.admitted;
-    if (!s.admitted) { s.pendingTask = null; s.taskInput = null; s.taskResult = {outcome:e.outcome,reason:e.reason || "Task did not start"}; }
+    if (!s.admitted) { s.pendingTask = null; s.taskInput = null; s.taskResult = {outcome:e.outcome,reason:e.reason || "not_started"}; }
     else if (s.pendingTask) applyTask(s.pendingTask,false);
   }
   if (e.type === "operation_finished" && e.operation === "stop" && e.outcome !== "succeeded") {
     if (["task_not_found","task_finished"].includes(e.reason)) taskUnavailable();
-    else { s.stopping = false; s.error = "Stop was not accepted: " + (e.reason || e.outcome); }
+    else { s.stopping = false; s.error = t("The Task could not be stopped. {reason}",{reason:reasonText(e.reason) || outcomeText({outcome:e.outcome})}); }
   }
   if (e.type === "source_delivered" && e.source === "brew-activities" && (busy() || s.taskID)) {
-    if (e.failure) s.error = e.failure.message || "Task status is temporarily unavailable.";
+    if (e.failure) s.error = t(e.failure.message || "Task status is temporarily unavailable.");
     else {
       const activities = Array.isArray(e.result) ? e.result : [];
       let task = selectedTask(activities);
@@ -368,7 +382,7 @@ const brewCatalog = (() => {
         try {
           task = selectedTask(spinnet.activities.list() || []);
           if (!task) taskUnavailable();
-        } catch (error) { s.error = error.message || "Task status is temporarily unavailable."; }
+        } catch (error) { s.error = t(error.message || "Task status is temporarily unavailable."); }
       }
       if (task) {
         if (s.waiting && !s.admitted) {
@@ -395,7 +409,7 @@ const brewCatalog = (() => {
       const service = (cached("services") && cached("services").services || []).find(item => e.item && model.id(item.name) === e.item.id);
       if (service && service.user_owned === true) {
         const action = e.action === "activate" ? (["started","scheduled"].includes(service.status) ? "serviceStop" : "serviceStart") : e.action === "restart" ? "serviceRestart" : null;
-        if (action) startTask({operation:action,name:service.name},action.replace("service","") + " " + service.name);
+        if (action) startTask({operation:action,name:service.name},taskTitle(action,service.name));
       }
     } else if (s.screen === "tap") {
       const tap = (cached("taps") && cached("taps").taps || []).find(item => e.item && model.id(item.name) === e.item.id);
@@ -403,7 +417,7 @@ const brewCatalog = (() => {
         if (e.action === "activate") {
           s.origin = {section:s.section,query:s.query,kind:s.kind}; s.detail = {tap:tap.name}; s.screen = "tap-details";
           request([read({operation:"taps",tap:tap.name},"catalog","tap-details"),read({operation:"installed"},"inventory","inventory")]);
-        } else if (!tap.official) startTask({operation:e.action === "remove" ? "untap" : e.action,tap:tap.name},(e.action === "remove" ? "Remove" : e.action === "trust" ? "Trust" : "Stop trusting") + " " + tap.name);
+        } else if (!tap.official) { const action = e.action === "remove" ? "untap" : e.action; startTask({operation:action,tap:tap.name},taskTitle(action,tap.name)); };
       }
     } else if (s.screen === "tap-details") {
       const data = cached("tap-details"), tap = data && (data.taps || []).find(item => item.name === s.detail.tap);
@@ -415,7 +429,7 @@ const brewCatalog = (() => {
       if (match && (e.action === "ignore" || e.action === "restore" || e.action === "activate" && match.ignored)) ignoreApp(match.identity,e.action === "ignore");
       else if (match && e.action === "activate" && match.confidence !== "cannot") {
         s.origin = {section:s.section,query:s.query,kind:s.kind}; s.screen = "preview";
-        s.preview = {title:"Preview adoption · " + match.name,adoption:true};
+        s.preview = {title:t("Preview Adopting {name}",{name:match.name}),adoption:match.name};
         request([read({operation:"adoptionPreview",target:match.target,name:match.cask},"preview","preview")]);
       }
     }
@@ -433,30 +447,29 @@ const brewCatalog = (() => {
       } else if (e.action === "back") returnToList();
       else if (e.action === "raw-output") showRaw();
       else if (e.action === "retry-catalog" && s.screen === "task" && s.catalogRefresh) {
-        s.error = ""; startTask({operation:"refreshCatalog"},"Updating Homebrew Catalog");
+        s.error = ""; startTask({operation:"refreshCatalog"},t("Update Homebrew"));
       } else if (e.action === "local-catalog" && s.screen === "task" && s.catalogRefresh) finishCatalogRefresh(true);
       else if (e.action === "refresh") refresh();
-      else if (e.action === "cancel-read") { s.read = null; s.queue = []; s.notice = "Read cancelled. Refresh to retry."; }
-      else if (e.action === "update-catalog" && s.screen === "update") startTask({operation:"update"},"Update Homebrew and package catalogs");
-      else if (e.action === "cleanup" && s.screen === "cleanup") startTask({operation:"cleanup",days:120},"Clean downloads older than 120 days");
-      else if (e.action === "autoremove" && s.screen === "cleanup" && !s.read && autoremoveReady(cached("autoremove"))) startTask({operation:"autoremove"},"Remove unused dependencies");
+      else if (e.action === "cancel-read") { s.read = null; s.queue = []; s.notice = t("Cancelled. Refresh to retry."); }
+      else if (e.action === "update-catalog" && s.screen === "update") startTask({operation:"update"},t("Update Homebrew"));
+      else if (e.action === "cleanup" && s.screen === "cleanup") startTask({operation:"cleanup",days:120},t("Clean Old Downloads"));
+      else if (e.action === "autoremove" && s.screen === "cleanup" && !s.read && autoremoveReady(cached("autoremove"))) startTask({operation:"autoremove"},t("Remove Unused Dependencies"));
       else if (upgradeAction && s.screen === "outdated") {
         const [,all,kind] = upgradeAction;
         const names = currentPackages().items.filter(item => item.kind === kind && (all ? !item.pinned : selected(item))).map(item => item.name);
-        const label = kind === "cask" ? "Cask Apps" : "Formulae";
-        if (names.length && names.length <= upgradeLimit) startTask({operation:"upgradeSelected",kind,names},"Upgrade " + (all ? "All " : names.length + " Selected ") + label);
-        else if (names.length > upgradeLimit) upgradeError = "Select up to " + upgradeLimit + " unpinned packages of one kind for this upgrade.";
+        if (names.length && names.length <= upgradeLimit) startTask({operation:"upgradeSelected",kind,names},all ? allTitle(kind) : selectedTitle(kind,names.length));
+        else if (names.length > upgradeLimit) upgradeError = t("Select up to {count} unpinned packages of one kind for this upgrade.",{count:upgradeLimit});
       } else if (["select-all","select-none"].includes(e.action) && (s.screen === "outdated")) save("selection",{included:e.action === "select-all" ? currentPackages().items.filter(item => !item.pinned).map(model.key) : []});
       else if (["preview-formula","preview-cask"].includes(e.action) && (s.screen === "outdated")) previewSelection(e.action === "preview-cask" ? "cask" : "formula");
-      else if (e.action === "add-tap" && s.screen === "tap" && model.tapValid(s.tap)) startTask({operation:"tap",tap:s.tap},"Add " + s.tap);
+      else if (e.action === "add-tap" && s.screen === "tap" && model.tapValid(s.tap)) startTask({operation:"tap",tap:s.tap},taskTitle("tap",s.tap));
       else if (s.screen === "details" && ["install","upgrade","uninstall","pin","unpin"].includes(e.action)) {
         const item = detailItem(); if (item && model.actions(item).includes(e.action) || item && model.primary(item) === e.action) packageTask(e.action,item);
       } else if (s.screen === "details" && e.action === "preview") { const item = detailItem(); if (item) previewPackage(item); }
       else if (e.action === "confirm-preview" && s.screen === "preview") {
         const result = cached("preview");
         if (!s.read && result && result.succeeded && result.available !== false) {
-          if (s.preview.adoption && result.target) startTask({operation:"adopt",target:result.target},"Adopt " + (result.name || "App"));
-          else if (s.preview.task) startTask(s.preview.task,s.preview.title.replace("Preview ",""));
+          if (s.preview.adoption && result.target) startTask({operation:"adopt",target:result.target},t("Adopt {name}",{name:s.preview.adoption}));
+          else if (s.preview.task) startTask(s.preview.task,s.preview.taskTitle);
         }
       }
     }
@@ -473,7 +486,32 @@ const brewCatalog = (() => {
     const result = cached("adoption");
     const ignored = ignoredApps();
     if (!ignored) return [];
-    return (result && result.applications || []).flatMap(app => (app.candidates && app.candidates.length ? app.candidates : [{name:"",confidence:"cannot",reason:"No reviewed cask match."}]).map(candidate => ({id:model.id((app.identity || app.target) + ":" + candidate.name),identity:app.identity || app.target,ignored:ignored.has(app.identity || app.target),name:app.name,cask:candidate.name,target:app.target,version:app.version,bundle_id:app.bundle_id,confidence:candidate.confidence,reason:candidate.reason})));
+    return (result && result.applications || []).flatMap(app => (app.candidates && app.candidates.length ? app.candidates : [{name:"",confidence:"cannot"}]).map(candidate => ({id:model.id((app.identity || app.target) + ":" + candidate.name),identity:app.identity || app.target,ignored:ignored.has(app.identity || app.target),name:app.name,cask:candidate.name,target:app.target,version:app.version,bundle_id:app.bundle_id,confidence:candidate.confidence,reason:candidate.name ? t(candidate.reason || "") : t("No matching cask")})));
+  }
+  // Homebrew's own words for a service's state and a Task's result, and the
+  // Host's reasons, as sentences. An unknown one is shown as it came.
+  function serviceStatus(status) {
+    return {started:t("Started"),scheduled:t("Scheduled"),stopped:t("Stopped"),none:t("Not started"),error:t("Error"),unknown:t("Unknown"),other:t("Other")}[status] || String(status || "");
+  }
+  function outcomeText(result) {
+    const status = result.exit_status;
+    if (result.outcome === "failed" && typeof status === "number") return t("Failed with exit status {status}.",{status});
+    return {completed:t("Completed."),succeeded:t("Completed."),failed:t("Failed."),stopped:t("Stopped."),interrupted:t("Interrupted."),unknown:t("Result unknown."),
+      refused:t("Not started."),declined:t("Declined."),expired:t("The confirmation expired."),cancelled:t("Cancelled.")}[result.outcome] || String(result.outcome || "");
+  }
+  function reasonText(reason) {
+    return {not_started:t("The Task did not start."),
+      tool_missing:t("Homebrew is not installed or could not be found."),tool_failed:t("Homebrew reported an error. Check the output."),tool_timed_out:t("Homebrew took too long to respond."),tool_busy:t("Homebrew is busy with another Task. Try again when it ends."),
+      runner_refused:t("Spinnet could not run this Task."),system_authorization_unavailable:t("The administrator password prompt was unavailable."),privileged_result_lost:t("The result of a step that ran as administrator was lost. Check Homebrew before retrying."),
+      manual_installation_required:t("Finish the installation by hand."),restart_required:t("Restart the Mac to finish."),logout_required:t("Log out to finish."),shutdown_required:t("Shut down the Mac to finish."),
+      package_not_found:t("The package is no longer available."),source_not_allowed:t("Homebrew does not trust this package's tap."),already_installed:t("The package is already installed."),not_outdated:t("The package is up to date or pinned."),
+      task_not_found:t("The Task is no longer listed."),task_finished:t("The Task has already ended."),plan_changed:t("The planned changes are different now. Review and confirm them again."),
+      capability_denied:t("Access was not granted. Review it in Privacy & Permissions."),command_unavailable:t("The Homebrew Plugin changed or is unavailable. Open it again."),host_service_failed:t("Spinnet could not run this Task.")}[reason] || String(reason || "");
+  }
+  // Short facts, then a sentence about the row.
+  function subtitle(facts,sentence) {
+    const list = facts.filter(Boolean).join(t(", "));
+    return (list && sentence ? t("{facts}: {description}",{facts:list,description:sentence}) : list || sentence || "").slice(0,256);
   }
   function buttons(id,values) { return c.actions({id,actions:values.map(([id,title]) => c.button({id,title}))}); }
   function windowItems(rows, start, count) {
@@ -492,16 +530,16 @@ const brewCatalog = (() => {
     return c.text({id,text:raw.slice(-16000),title,format:"output"});
   }
   const content = [], sources = [];
-  if (!busy() && !["task","details","preview","tap-details","raw"].includes(s.screen)) content.push(c.row({id:"navigation",content:[c.choiceField({id:"section",title:"Homebrew",choices:model.sections,choiceTitles:model.titles,value:s.section}),buttons("refresh-controls",[["refresh","Refresh"]].concat(["list","outdated","services","tap"].includes(s.screen) || s.screen === "search" && model.queryValid(s.query.trim().toLowerCase()) ? [["raw-output","Raw Output"]] : []))]}));
-  if (["details","preview","tap-details","raw"].includes(s.screen)) content.push(buttons("back-controls",[["back","Back"]]));
+  if (!busy() && !["task","details","preview","tap-details","raw"].includes(s.screen)) content.push(c.row({id:"navigation",content:[c.choiceField({id:"section",title:"Homebrew",choices:model.sections,choiceTitles:model.titles,value:s.section}),buttons("refresh-controls",[["refresh",t("Refresh")]].concat(["list","outdated","services","tap"].includes(s.screen) || s.screen === "search" && model.queryValid(s.query.trim().toLowerCase()) ? [["raw-output",t("Raw Output")]] : []))]}));
+  if (["details","preview","tap-details","raw"].includes(s.screen)) content.push(buttons("back-controls",[["back",t("Back")]]));
   if (s.notice) content.push(c.text({id:"notice",text:model.text(s.notice),style:{color:"secondary"}}));
-  if (s.read) content.push(c.text({id:"loading",text:s.read.purpose === "autoremove" ? "Checking unused dependencies…" : "Loading…",style:{color:"secondary"}}));
+  if (s.read) content.push(c.text({id:"loading",text:s.read.purpose === "autoremove" ? t("Checking unused dependencies…") : t("Loading…"),style:{color:"secondary"}}));
   const browser = ["list","search","outdated","services","tap","adopt"].includes(s.screen);
   if (browser) {
-    const bar = [c.textField({id:"query-" + s.section,title:s.screen === "search" ? "Search" : "Filter",value:s.query,placeholder:s.screen === "search" ? "Search packages…" : "Filter this list…",collection:collectionID()})];
-    if (["list","search","outdated"].includes(s.screen)) bar.push(c.choiceField({id:"kind",title:"Packages",choices:["both","formula","cask"],choiceTitles:["All","Formulae","Cask Apps"],value:s.kind}));
+    const bar = [c.textField({id:"query-" + s.section,title:s.screen === "search" ? t("Search") : t("Filter"),value:s.query,placeholder:s.screen === "search" ? t("Search packages…") : t("Filter this list…"),collection:collectionID()})];
+    if (["list","search","outdated"].includes(s.screen)) bar.push(c.choiceField({id:"kind",title:t("Packages"),choices:["both","formula","cask"],choiceTitles:[t("All"),t("Formulae"),t("Casks")],value:s.kind}));
     content.push(c.row({id:"search-bar",content:bar}));
-    let groups = [], actions = [], empty = s.read ? "Loading…" : "No results.", limited = false;
+    let groups = [], actions = [], empty = s.read ? t("Loading…") : t("No results."), limited = false;
     const query = s.query.trim().toLowerCase();
     if (["list","search","outdated"].includes(s.screen)) {
       const catalog = currentPackages();
@@ -510,59 +548,58 @@ const brewCatalog = (() => {
       groups = model.grouped(items,item => model.group(item,s.screen)).map(group => Object.assign(group,{items:group.items.map(item => {
         const versions = item.installed_version && item.version && item.outdated ? item.installed_version + " → " + item.version : item.installed_version || item.version || "";
         const primary = model.primary(item);
-        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:[item.title && item.title !== item.name ? item.name : "",versions,item.pinned ? "Pinned" : s.screen === "search" && item.isInstalled ? "Installed" : "",item.description].filter(Boolean).join(" · ").slice(0,256),icon:model.packageIcon(item),actions:(s.screen === "outdated") ? ["activate","details",item.pinned ? "unpin" : "pin"].concat(item.pinned ? [] : ["include"]).concat(primary === "upgrade" ? ["preview"] : []) : model.actions(item),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
+        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:subtitle([item.title && item.title !== item.name ? item.name : "",versions,item.pinned ? t("Pinned") : s.screen === "search" && item.isInstalled ? t("Installed") : ""],item.description),icon:model.packageIcon(item),actions:(s.screen === "outdated") ? ["activate","details",item.pinned ? "unpin" : "pin"].concat(item.pinned ? [] : ["include"]).concat(primary === "upgrade" ? ["preview"] : []) : model.actions(item),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
       })}));
-      actions = [c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"details",title:"Show Details"})];
+      actions = [c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"details",title:t("Show Details")})];
       if ((s.screen === "outdated")) {
-        actions.push(c.itemAction({id:"include",title:"Include in Upgrade",toggle:"included"}));
+        actions.push(c.itemAction({id:"include",title:t("Include in Upgrade"),toggle:"included"}));
         const allButtons = [], selectedButtons = [];
-        for (const [kind,label] of [["formula","Formulae"],["cask","Cask Apps"]]) {
+        for (const kind of ["formula","cask"]) {
           const eligible = catalog.items.filter(item => item.kind === kind && !item.pinned);
-          if (eligible.length) allButtons.push(["upgrade-all-" + kind,"Upgrade All " + label]);
+          if (eligible.length) allButtons.push(["upgrade-all-" + kind,allTitle(kind)]);
           const count = eligible.filter(selected).length;
-          if (count && count <= upgradeLimit) selectedButtons.push(["upgrade-" + kind,"Upgrade " + count + " Selected " + label],["preview-" + kind,"Preview Selected " + label]);
+          if (count && count <= upgradeLimit) selectedButtons.push(["upgrade-" + kind,selectedTitle(kind,count)],["preview-" + kind,kind === "cask" ? t("Preview Selected Casks") : t("Preview Selected Formulae")]);
         }
-        content.push(buttons("selection-controls",[...allButtons,...selectedButtons,["select-all","Select All"],["select-none","Deselect All"]]));
-        content.push(c.text({id:"selection-help",text:"Upgrade All includes unpinned packages from the loaded results across list filters. Each confirmed Task supports up to " + upgradeLimit + " packages.",style:{color:"secondary",fontSize:11}}));
-      } else actions.push(c.itemAction({id:"uninstall",title:"Uninstall…"}));
-      actions.push(c.itemAction({id:"pin",title:"Pin"}),c.itemAction({id:"unpin",title:"Unpin"}),c.itemAction({id:"preview",title:"Preview Changes"}));
-      empty = s.read ? "Loading packages…" : s.screen === "search" && query.length < 2 ? "Type at least two characters to search." : !catalog.data ? "Package data is unavailable. Refresh to retry." : (s.screen === "outdated") ? "No available upgrades." : "No matching packages.";
+        content.push(buttons("selection-controls",[...allButtons,...selectedButtons,["select-all",t("Select All")],["select-none",t("Deselect All")]]));
+        content.push(c.text({id:"selection-help",text:t("Upgrade All includes all loaded unpinned packages, even when filtered. Each Task upgrades up to {count} packages.",{count:upgradeLimit}),style:{color:"secondary",fontSize:11}}));
+      } else actions.push(c.itemAction({id:"uninstall",title:t("Uninstall")}));
+      actions.push(c.itemAction({id:"pin",title:t("Pin")}),c.itemAction({id:"unpin",title:t("Unpin")}),c.itemAction({id:"preview",title:t("Preview Changes")}));
+      empty = s.read ? t("Loading packages…") : s.screen === "search" && query.length < 2 ? t("Type at least two characters to search.") : !catalog.data ? t("Package data is unavailable. Refresh to retry.") : (s.screen === "outdated") ? t("No outdated packages.") : t("No matching packages.");
     } else if (s.screen === "services") {
       const data = cached("services"); limited = !!(data && data.truncated);
       const services = (data && data.services || []).filter(item => item.name.toLowerCase().includes(query));
-      groups = model.grouped(services,item => ["started","scheduled"].includes(item.status) ? "Running" : "Stopped").map(group => Object.assign(group,{items:group.items.map(item => ({id:model.id(item.name),title:item.name,subtitle:item.status + (item.user_owned === true ? "" : " · Managed outside your user account"),actions:item.user_owned === true ? ["activate","restart"] : [],icon:{symbol:"server.rack"}}))}));
-      actions = [c.itemAction({id:"activate",title:"Start / Stop Service",default:true}),c.itemAction({id:"restart",title:"Restart Service"})];
-      empty = s.read ? "Loading services…" : data ? "No Homebrew services found." : "Services are unavailable. Refresh to retry.";
+      groups = model.grouped(services,item => ["started","scheduled"].includes(item.status) ? "running" : "stopped").map(group => Object.assign(group,{items:group.items.map(item => ({id:model.id(item.name),title:item.name,subtitle:item.user_owned === true ? serviceStatus(item.status) : t("{status}, managed outside your user account",{status:serviceStatus(item.status)}),actions:item.user_owned === true ? ["activate","restart"] : [],icon:{symbol:"server.rack"}}))}));
+      actions = [c.itemAction({id:"activate",title:t("Start / Stop Service"),default:true}),c.itemAction({id:"restart",title:t("Restart Service")})];
+      empty = s.read ? t("Loading services…") : data ? t("No Homebrew services found.") : t("Services are unavailable. Refresh to retry.");
     } else if (s.screen === "tap") {
       const data = cached("taps"); limited = !!(data && data.truncated);
-      groups = [{id:"taps",title:"Package Sources",items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:(item.official ? "Official" : item.trusted ? "Trusted" : "Not trusted") + " · " + item.formula_count + " formulae · " + item.cask_count + " casks",actions:item.official ? ["activate"] : ["activate","remove",item.trusted ? "untrust" : "trust"],icon:{symbol:"externaldrive"}}))}];
-      actions = [c.itemAction({id:"activate",title:"Browse Tap",default:true}),c.itemAction({id:"remove",title:"Remove Tap…"}),c.itemAction({id:"trust",title:"Trust Tap…"}),c.itemAction({id:"untrust",title:"Stop Trusting Tap…"})];
-      content.push(c.row({id:"tap-controls",content:[c.textField({id:"tap-name",title:"Add Tap",placeholder:"owner/repository",value:s.tap}),...(model.tapValid(s.tap) ? [buttons("add-tap-controls",[["add-tap","Add Tap…"]])] : [])]}));
-      empty = s.read ? "Loading taps…" : data ? "No matching taps." : "Taps are unavailable. Refresh to retry.";
+      groups = [{id:"taps",title:t("Taps"),items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:t("{trust}, formulae: {formulae}, casks: {casks}",{trust:item.official ? t("Official") : item.trusted ? t("Trusted") : t("Not trusted"),formulae:item.formula_count,casks:item.cask_count}),actions:item.official ? ["activate"] : ["activate","remove",item.trusted ? "untrust" : "trust"],icon:{symbol:"externaldrive"}}))}];
+      actions = [c.itemAction({id:"activate",title:t("Browse Tap"),default:true}),c.itemAction({id:"remove",title:t("Remove Tap")}),c.itemAction({id:"trust",title:t("Trust Tap")}),c.itemAction({id:"untrust",title:t("Untrust Tap")})];
+      content.push(c.row({id:"tap-controls",content:[c.textField({id:"tap-name",title:t("Add Tap"),placeholder:t("owner/repository"),value:s.tap}),...(model.tapValid(s.tap) ? [buttons("add-tap-controls",[["add-tap",t("Add Tap")]])] : [])]}));
+      empty = s.read ? t("Loading taps…") : data ? t("No matching taps.") : t("Taps are unavailable. Refresh to retry.");
     } else if (s.screen === "adopt") {
       const data = cached("adoption"); limited = !!(data && data.truncated);
-      const titles = {ready:"Ready to Adopt",likely:"Likely Adoptable",unlikely:"Unlikely Adoptions",cannot:"Cannot Adopt"};
-      content.push(c.choiceField({id:"adoption-filter",title:"Apps",choices:["available","ignored"],choiceTitles:["Available","Ignored"],value:s.adoptionFilter}));
-      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => titles[item.confidence]).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:[item.cask,item.version,item.reason].filter(Boolean).join(" · ").slice(0,256),actions:item.ignored ? ["activate","restore"] : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
-      actions = [c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"ignore",title:"Ignore App"}),c.itemAction({id:"restore",title:"Restore App"})];
-      empty = s.read ? "Finding existing Apps…" : data ? "No matching adoptable Apps." : "App discovery is unavailable. Refresh to retry.";
+      content.push(c.choiceField({id:"adoption-filter",title:t("Apps"),choices:["available","ignored"],choiceTitles:[t("Available"),t("Ignored")],value:s.adoptionFilter}));
+      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => item.confidence).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:subtitle([item.cask,item.version],item.reason),actions:item.ignored ? ["activate","restore"] : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
+      actions = [c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"ignore",title:t("Ignore App")}),c.itemAction({id:"restore",title:t("Restore App")})];
+      empty = s.read ? t("Finding existing Apps…") : data ? t("No matching adoptable Apps.") : t("App discovery is unavailable. Refresh to retry.");
     }
     const rows = groups.flatMap(group => group.items), start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(rows.length,e.start || 0)) : 0;
     const count = e.type === "load_range" ? Math.max(1,Math.min(600,e.count || 80)) : 80;
-    content.push(c.text({id:"result-count",text:rows.length + " results" + (limited ? " · partial results" : ""),style:{color:"secondary",fontSize:11}}));
+    content.push(c.text({id:"result-count",text:limited ? t("Results: {count} (partial)",{count:rows.length}) : t("Results: {count}",{count:rows.length}),style:{color:"secondary",fontSize:11}}));
     const headers = groups.filter(group => group.items.length).map(group => c.section({id:group.id,title:group.title,count:group.items.length}));
     content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),sections:headers.length ? headers : undefined,actions,emptyText:empty}));
-    if (limited) content.push(c.text({id:"partial",text:"This read reached a limit. Upgrades on this page only include packages returned by the read.",style:{color:"secondary"}}));
+    if (limited) content.push(c.text({id:"partial",text:t("Result limit reached. Upgrades on this page only include the packages shown."),style:{color:"secondary"}}));
   } else if (s.screen === "details") {
     const item = detailItem();
     if (item) {
       content.push(c.text({id:"package-title",text:model.text(item.title || item.name),style:{fontSize:20,fontWeight:"semibold"}}));
       content.push(c.text({id:"package-description",text:model.text(item.description || item.name)}));
-      content.push(literal("package-metadata",[item.kind === "cask" ? "Cask App" : "Formula",item.tap && "Tap: " + item.tap,item.installed_version && "Installed: " + item.installed_version,item.version && "Available: " + item.version,item.pinned && "Pinned",item.disabled && "Disabled",item.deprecated && "Deprecated",item.auto_updates && "Updates itself",item.homepage && "Homepage: " + item.homepage,item.dependencies && item.dependencies.length && "Dependencies: " + item.dependencies.join(", ")].filter(Boolean).join("\n"),"Details"));
+      content.push(literal("package-metadata",[item.kind === "cask" ? t("Cask") : t("Formula"),item.tap && t("Tap: {name}",{name:item.tap}),item.installed_version && t("Installed: {version}",{version:item.installed_version}),item.version && t("Available: {version}",{version:item.version}),item.pinned && t("Pinned"),item.disabled && t("Disabled"),item.deprecated && t("Deprecated"),item.auto_updates && t("Updates itself"),item.homepage && t("Homepage: {url}",{url:item.homepage}),item.dependencies && item.dependencies.length && t("Dependencies: {names}",{names:item.dependencies.join(t(", "))})].filter(Boolean).join("\n"),t("Details")));
       const primary = model.primary(item), actions = [];
-      if (["install","upgrade"].includes(primary)) actions.push([primary,primary === "install" ? "Install…" : "Upgrade…"],["preview","Preview Changes"]);
-      if (item.isInstalled) actions.push([item.pinned ? "unpin" : "pin",item.pinned ? "Unpin" : "Pin"],["uninstall","Uninstall…"]);
-      actions.push(["raw-output","Raw Output"]);
+      if (["install","upgrade"].includes(primary)) actions.push([primary,primary === "install" ? t("Install") : t("Upgrade")],["preview",t("Preview Changes")]);
+      if (item.isInstalled) actions.push([item.pinned ? "unpin" : "pin",item.pinned ? t("Unpin") : t("Pin")],["uninstall",t("Uninstall")]);
+      actions.push(["raw-output",t("Raw Output")]);
       content.push(buttons("package-actions",actions));
     }
   } else if (s.screen === "tap-details") {
@@ -572,59 +609,59 @@ const brewCatalog = (() => {
       const items = model.packages({operation:"search",packages:tap.packages || []},cached("inventory"));
       const start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(items.length,e.start || 0)) : 0;
       const count = e.type === "load_range" ? Math.max(1,Math.min(600,e.count || 80)) : 80;
-      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,subtitle:item.isInstalled ? "Installed" : undefined,actions:model.actions(item),icon:model.packageIcon(item)}));
-      content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),emptyText:"This tap has no listed packages.",actions:[c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"details",title:"Show Details"}),c.itemAction({id:"uninstall",title:"Uninstall…"}),c.itemAction({id:"pin",title:"Pin"}),c.itemAction({id:"unpin",title:"Unpin"}),c.itemAction({id:"preview",title:"Preview Changes"})]}));
-      if (tap.truncated) content.push(c.text({id:"partial-tap",text:"The tap package listing is partial."}));
+      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,subtitle:item.isInstalled ? t("Installed") : undefined,actions:model.actions(item),icon:model.packageIcon(item)}));
+      content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),emptyText:t("This tap has no listed packages."),actions:[c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"details",title:t("Show Details")}),c.itemAction({id:"uninstall",title:t("Uninstall")}),c.itemAction({id:"pin",title:t("Pin")}),c.itemAction({id:"unpin",title:t("Unpin")}),c.itemAction({id:"preview",title:t("Preview Changes")})]}));
+      if (tap.truncated) content.push(c.text({id:"partial-tap",text:t("The tap package listing is partial.")}));
     }
   } else if (s.screen === "preview") {
     const result = cached("preview");
-    content.push(c.text({id:"preview-title",text:model.text(s.preview && s.preview.title || "Preview"),style:{fontSize:17,fontWeight:"semibold"}}));
+    content.push(c.text({id:"preview-title",text:model.text(s.preview && s.preview.title || t("Preview")),style:{fontSize:17,fontWeight:"semibold"}}));
     if (result) {
-      content.push(literal("preview-output",[result.summary,result.stdout,result.stderr,...(result.warnings || [])].filter(Boolean).join("\n").slice(-12000),"Homebrew Preview"));
-      if (!s.read && result.succeeded && result.available !== false && (s.preview.task || result.target)) content.push(buttons("preview-actions",[["confirm-preview",s.preview.adoption ? "Adopt App…" : "Continue…"]]));
+      content.push(literal("preview-output",[s.preview && s.preview.adoption ? t("Homebrew would manage {app} as the cask {cask}.",{app:s.preview.adoption,cask:result.name || ""}) : t(result.summary || ""),result.stdout,result.stderr,...(result.warnings || [])].filter(Boolean).join("\n").slice(-12000),t("Homebrew Preview")));
+      if (!s.read && result.succeeded && result.available !== false && (s.preview.task || result.target)) content.push(buttons("preview-actions",[["confirm-preview",s.preview.adoption ? t("Adopt") : t("Continue")]]));
     }
   } else if (s.screen === "task") {
     content.push(c.text({id:"task-title",text:model.text(s.taskTitle),style:{fontSize:17,fontWeight:"semibold"}}));
     const result = s.taskResult;
-    content.push(c.text({id:"task-status",text:model.text(s.running ? s.stopping ? "Stopping…" : "Running…" : s.waiting ? s.admitted ? "Waiting for task output…" : s.catalogRefresh ? "Starting catalog update…" : "Waiting for Host confirmation…" : result ? [result.outcome,result.reason,typeof result.exit_status === "number" ? "exit " + result.exit_status : ""].filter(Boolean).join(" · ") : "Task status unavailable"),style:{color:"secondary"}}));
-    content.push(literal("task-output",s.output || (s.waiting || s.running ? "Waiting for output…" : result && result.outcome === "completed" ? "Completed with no output." : "No output was produced."),"Output"));
-    if (s.truncated) content.push(c.text({id:"output-limit",text:"Showing the latest output; earlier text exceeded the display limit.",style:{color:"secondary"}}));
-    if (!s.waiting && !s.running && s.catalogRefresh) content.push(buttons("task-controls",[["retry-catalog","Retry Catalog Update"],["local-catalog","Continue with Local Catalog"]]));
-    else if (!s.waiting && !s.stopping) content.push(buttons("task-controls",s.running ? [["stop","Stop"]] : [["back","Back to " + model.titles[model.sections.indexOf(s.returnTo && s.returnTo.section || s.section)]]]));
+    content.push(c.text({id:"task-status",text:model.text(s.running ? s.stopping ? t("Stopping…") : t("Running…") : s.waiting ? s.admitted ? t("Starting…") : s.catalogRefresh ? t("Starting update…") : t("Waiting for confirmation…") : result ? [outcomeText(result),reasonText(result.reason)].filter(Boolean).join("\n") : t("Task status is unavailable.")),style:{color:"secondary"}}));
+    content.push(literal("task-output",s.output || (s.waiting || s.running ? t("Waiting for output…") : result && result.outcome === "completed" ? t("Completed with no output.") : t("No output was produced.")),t("Output")));
+    if (s.truncated) content.push(c.text({id:"output-limit",text:t("Showing the latest output; earlier text exceeded the display limit."),style:{color:"secondary"}}));
+    if (!s.waiting && !s.running && s.catalogRefresh) content.push(buttons("task-controls",[["retry-catalog",t("Retry Update")],["local-catalog",t("Continue Without Updating")]]));
+    else if (!s.waiting && !s.stopping) content.push(buttons("task-controls",s.running ? [["stop",t("Stop")]] : [["back",t("Back to {section}",{section:model.titles[model.sections.indexOf(s.returnTo && s.returnTo.section || s.section)]})]]));
   } else if (s.screen === "raw") {
     const result = cached("raw");
     if (result) {
-      content.push(literal("raw-output",result.output || "No output.","Homebrew Output"));
-      content.push(c.text({id:"raw-status",text:"Exit status " + result.exit_status,style:{color:"secondary"}}));
-      if (result.output_truncated) content.push(c.text({id:"raw-partial",text:"Homebrew output was truncated at the read limit."}));
+      content.push(literal("raw-output",result.output || t("No output."),t("Homebrew Output")));
+      content.push(c.text({id:"raw-status",text:t("Exit status {status}",{status:result.exit_status}),style:{color:"secondary"}}));
+      if (result.output_truncated) content.push(c.text({id:"raw-partial",text:t("Homebrew output exceeded the size limit and was truncated.")}));
     }
   } else if (s.screen === "doctor") {
-    content.push(c.choiceField({id:"report",title:"Report",choices:["doctor","config","version"],choiceTitles:["Doctor","Configuration","Version"],value:s.report}));
+    content.push(c.choiceField({id:"report",title:t("Report"),choices:["doctor","config","version"],choiceTitles:[t("Doctor"),t("Config"),t("Version")],value:s.report}));
     const result = cached("report");
-    if (result) { content.push(literal("report-output",result.output || "No output.","Homebrew Output")); if (result.exit_status !== 0) content.push(c.text({id:"report-status",text:"Exit status " + result.exit_status})); }
+    if (result) { content.push(literal("report-output",result.output || t("No output."),t("Homebrew Output"))); if (result.exit_status !== 0) content.push(c.text({id:"report-status",text:t("Exit status {status}",{status:result.exit_status})})); }
   } else if (s.screen === "update") {
-    content.push(c.text({id:"update-title",text:"Update Homebrew and package catalogs",style:{fontSize:20,fontWeight:"semibold"}}));
-    content.push(c.text({id:"update-help",text:"Fetch the latest Homebrew, formula, cask and tap definitions. Installed packages are upgraded separately."}));
-    content.push(buttons("update-actions",[["update-catalog","Update Catalog…"]]));
+    content.push(c.text({id:"update-title",text:t("Update Homebrew"),style:{fontSize:20,fontWeight:"semibold"}}));
+    content.push(c.text({id:"update-help",text:t("Fetch the latest Homebrew, formula, cask and tap definitions. Installed packages are upgraded separately.")}));
+    content.push(buttons("update-actions",[["update-catalog",t("Update")]]));
   } else if (s.screen === "cleanup") {
-    content.push(c.text({id:"cleanup-title",text:"Clean up Homebrew",style:{fontSize:20,fontWeight:"semibold"}}));
-    content.push(c.text({id:"cleanup-help",text:"Remove cached downloads older than 120 days, or review unused dependencies for removal."}));
-    content.push(buttons("cleanup-actions",[["cleanup","Clean Old Downloads…"]]));
+    content.push(c.text({id:"cleanup-title",text:t("Clean Up Homebrew"),style:{fontSize:20,fontWeight:"semibold"}}));
+    content.push(c.text({id:"cleanup-help",text:t("Remove cached downloads older than 120 days, or review unused dependencies for removal.")}));
+    content.push(buttons("cleanup-actions",[["cleanup",t("Clean Old Downloads")]]));
     if (!s.read) {
       const result = cached("autoremove");
       const empty = result && result.available === true && result.succeeded === true && result.complete === true &&
         result.no_op === true && Array.isArray(result.packages) && result.packages.length === 0;
       const ready = autoremoveReady(result);
-      const status = empty ? "No unused dependencies to remove." : ready ?
-        result.packages.length + (result.packages.length === 1 ? " unused dependency can be removed." : " unused dependencies can be removed.") :
-        "Unused dependencies could not be checked. Refresh to retry.";
+      const status = empty ? t("No unused dependencies to remove.") : ready ?
+        result.packages.length === 1 ? t("1 unused dependency can be removed.") : t("{count} unused dependencies can be removed.",{count:result.packages.length}) :
+        t("Unused dependencies could not be checked. Refresh to retry.");
       content.push(c.text({id:"cleanup-status",text:status,style:{color:"secondary"}}));
-      if (ready) content.push(buttons("autoremove-actions",[["autoremove","Remove Unused Dependencies…"]]));
+      if (ready) content.push(buttons("autoremove-actions",[["autoremove",t("Remove Unused Dependencies")]]));
     }
   }
   if (upgradeError || s.error) content.push(c.text({id:"error",text:model.text(upgradeError || s.error),style:{color:"red"}}));
-  if (clipped) content.push(c.text({id:"display-limit",text:"Showing the latest output; earlier text exceeded the display limit.",style:{color:"secondary"}}));
-  if (s.read) { sources.push(spinnet.tools.read.source(s.read.id,s.read.input,{deliver:true})); content.push(buttons("cancel-controls",[["cancel-read","Cancel Read"]])); }
+  if (clipped) content.push(c.text({id:"display-limit",text:t("Showing the latest output; earlier text exceeded the display limit."),style:{color:"secondary"}}));
+  if (s.read) { sources.push(spinnet.tools.read.source(s.read.id,s.read.input,{deliver:true})); content.push(buttons("cancel-controls",[["cancel-read",t("Cancel")]])); }
   if (busy()) sources.push(spinnet.activities.list.source("brew-activities",{every:1,deliver:true}));
   const page = {id:pageID(),title:"Homebrew",resizable:{minWidth:720,minHeight:440},content};
   if (sources.length) page.sources = sources;

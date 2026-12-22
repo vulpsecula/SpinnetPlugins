@@ -59,9 +59,9 @@ final class SmartJumpRecognitionTests: XCTestCase {
                                      ("−2 × (3 + .5) ÷ 2", "-3.5"), ("0.1+0.2", "0.3"), ("1 - -2", "3")] {
             XCTAssertEqual(try target(expression), .calculation(answer), expression)
         }
-        let invalid = "Invalid arithmetic expression; use numbers, + − × ÷ and parentheses"
-        XCTAssertEqual(try target("1/0"), .refused("Cannot divide by zero"))
-        XCTAssertEqual(try target("0/0"), .refused("Cannot divide by zero"))
+        let invalid = "Invalid calculation. Use numbers, + − × ÷ and parentheses."
+        XCTAssertEqual(try target("1/0"), .refused("Cannot divide by zero."))
+        XCTAssertEqual(try target("0/0"), .refused("Cannot divide by zero."))
         for expression in ["2**3", "(2+3", "1..2+3", "2 3+1", "2(3)",
                            String(repeating: "(", count: 40) + "1+1" + String(repeating: ")", count: 40),
                            String(repeating: "9", count: 400) + "*9", "1+" + String(repeating: "1", count: 511)] {
@@ -153,13 +153,13 @@ final class SmartJumpRecognitionTests: XCTestCase {
 
     func testTextOverSixteenKiBIsRefused() throws {
         XCTAssertEqual(try target(String(repeating: "x", count: 16 * 1024 + 1)),
-                       .refused("Smart Jump accepts up to 16 KiB of text"))
+                       .refused("Smart Jump accepts up to 16 KiB of text."))
         let longest = "/" + String(repeating: "x", count: 16 * 1024 - 1)
         XCTAssertEqual(try target(longest), .localPath(longest))
     }
 
     func testASearchLinkTheHostWouldNotOpenIsRefused() throws {
         let text = String(repeating: "猫", count: 300)
-        XCTAssertEqual(try target(text), .refused("The link is longer than 2048 characters"))
+        XCTAssertEqual(try target(text), .refused("The link is longer than 2048 characters."))
     }
 }

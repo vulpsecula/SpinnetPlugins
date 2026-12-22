@@ -1,0 +1,16 @@
+{
+  "Bob": "Bob",
+  "Translate Selection": "划词翻译",
+  "Translates the selected text with Bob. Opens Bob's input window if nothing is selected, or lets Bob read the selection if Spinnet cannot.": "用 Bob 翻译所选文本。未选中文本时打开 Bob 输入窗口，Spinnet 无法读取时交由 Bob 读取。",
+  "Translate Screenshot": "截图翻译",
+  "Captures a screen area and translates it with Bob.": "截取屏幕区域并用 Bob 翻译。",
+  "Translate Input": "输入翻译",
+  "Opens Bob's input window so you can enter text for translation.": "打开 Bob 输入窗口，输入要翻译的文本。",
+  "Translate Clipboard": "翻译剪贴板",
+  "Translates the clipboard with Bob.": "用 Bob 翻译剪贴板内容。",
+  "Translate Text": "翻译文本",
+  "Translates this Slot's text with Bob.": "用 Bob 翻译此槽位的文本。",
+  "Text": "文本",
+  "Text for Bob to translate": "要用 Bob 翻译的文本",
+  "Set the text for Bob to translate.": "设置要用 Bob 翻译的文本。"
+}

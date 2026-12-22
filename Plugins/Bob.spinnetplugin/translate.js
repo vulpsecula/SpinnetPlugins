@@ -26,7 +26,7 @@
 
   const request = { bundle_id: "com.hezongyidev.Bob", operation };
   if (operation === "translateText") {
-    if (typeof text !== "string") throw new Error("Configure the text Bob should translate");
+    if (typeof text !== "string") throw new Error(spinnet.localized("Set the text for Bob to translate."));
     request.arguments = { text };
   }
 

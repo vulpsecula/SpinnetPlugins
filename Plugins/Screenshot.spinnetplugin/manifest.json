@@ -4,7 +4,7 @@
   "id": "com.spinnet.builtin.screenshot",
   "name": "Screenshot",
   "icon": {"symbol": "camera.viewfinder"},
-  "version": "1.0.1",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "capture_screen"
