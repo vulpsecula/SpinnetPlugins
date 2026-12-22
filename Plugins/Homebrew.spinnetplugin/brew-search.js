@@ -479,7 +479,7 @@ const brewCatalog = (() => {
   function windowItems(rows, start, count) {
     let window = rows.slice(start,start + count);
     if (count > 200) {
-      window = window.map(({id,title,accessory,actions,marks,icon}) => ({id,title:title.slice(0,160),accessory,actions,marks,icon}));
+      window = window.map(({id,title,actions,marks,icon}) => ({id,title:title.slice(0,160),actions,marks,icon}));
       // Leave room for the rest of the page within the 256 KiB budget.
       if (model.byteLength(window) > 224 * 1024) window = window.map(({icon,...row}) => row);
     }
@@ -510,7 +510,7 @@ const brewCatalog = (() => {
       groups = model.grouped(items,item => model.group(item,s.screen)).map(group => Object.assign(group,{items:group.items.map(item => {
         const versions = item.installed_version && item.version && item.outdated ? item.installed_version + " → " + item.version : item.installed_version || item.version || "";
         const primary = model.primary(item);
-        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:[item.title && item.title !== item.name ? item.name : "",versions,item.description].filter(Boolean).join(" · ").slice(0,256),accessory:((s.section === "outdated") && item.pinned ? "Unpin" : (s.section === "outdated") && !selected(item) ? "Select" : item.pinned ? "Pinned" : primary === "details" ? item.isInstalled ? "Installed" : "Details" : primary === "install" ? "Install" : "Upgrade"),icon:model.packageIcon(item),actions:(s.screen === "outdated") ? ["activate","details",item.pinned ? "unpin" : "pin"].concat(item.pinned ? [] : ["include"]).concat(primary === "upgrade" ? ["preview"] : []) : model.actions(item),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
+        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:[item.title && item.title !== item.name ? item.name : "",versions,item.pinned ? "Pinned" : s.screen === "search" && item.isInstalled ? "Installed" : "",item.description].filter(Boolean).join(" · ").slice(0,256),icon:model.packageIcon(item),actions:(s.screen === "outdated") ? ["activate","details",item.pinned ? "unpin" : "pin"].concat(item.pinned ? [] : ["include"]).concat(primary === "upgrade" ? ["preview"] : []) : model.actions(item),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
       })}));
       actions = [c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"details",title:"Show Details"})];
       if ((s.screen === "outdated")) {
@@ -530,12 +530,12 @@ const brewCatalog = (() => {
     } else if (s.screen === "services") {
       const data = cached("services"); limited = !!(data && data.truncated);
       const services = (data && data.services || []).filter(item => item.name.toLowerCase().includes(query));
-      groups = model.grouped(services,item => ["started","scheduled"].includes(item.status) ? "Running" : "Stopped").map(group => Object.assign(group,{items:group.items.map(item => ({id:model.id(item.name),title:item.name,subtitle:item.status + (item.user_owned === true ? "" : " · Managed outside your user account"),accessory:item.user_owned === true ? (["started","scheduled"].includes(item.status) ? "Stop" : "Start") : "Read Only",actions:item.user_owned === true ? ["activate","restart"] : [],icon:{symbol:"server.rack"}}))}));
+      groups = model.grouped(services,item => ["started","scheduled"].includes(item.status) ? "Running" : "Stopped").map(group => Object.assign(group,{items:group.items.map(item => ({id:model.id(item.name),title:item.name,subtitle:item.status + (item.user_owned === true ? "" : " · Managed outside your user account"),actions:item.user_owned === true ? ["activate","restart"] : [],icon:{symbol:"server.rack"}}))}));
       actions = [c.itemAction({id:"activate",title:"Start / Stop Service",default:true}),c.itemAction({id:"restart",title:"Restart Service"})];
       empty = s.read ? "Loading services…" : data ? "No Homebrew services found." : "Services are unavailable. Refresh to retry.";
     } else if (s.screen === "tap") {
       const data = cached("taps"); limited = !!(data && data.truncated);
-      groups = [{id:"taps",title:"Package Sources",items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:item.formula_count + " formulae · " + item.cask_count + " casks",accessory:item.official ? "Official" : item.trusted ? "Trusted" : "Not trusted",actions:item.official ? ["activate"] : ["activate","remove",item.trusted ? "untrust" : "trust"],icon:{symbol:"externaldrive"}}))}];
+      groups = [{id:"taps",title:"Package Sources",items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:(item.official ? "Official" : item.trusted ? "Trusted" : "Not trusted") + " · " + item.formula_count + " formulae · " + item.cask_count + " casks",actions:item.official ? ["activate"] : ["activate","remove",item.trusted ? "untrust" : "trust"],icon:{symbol:"externaldrive"}}))}];
       actions = [c.itemAction({id:"activate",title:"Browse Tap",default:true}),c.itemAction({id:"remove",title:"Remove Tap…"}),c.itemAction({id:"trust",title:"Trust Tap…"}),c.itemAction({id:"untrust",title:"Stop Trusting Tap…"})];
       content.push(c.row({id:"tap-controls",content:[c.textField({id:"tap-name",title:"Add Tap",placeholder:"owner/repository",value:s.tap}),...(model.tapValid(s.tap) ? [buttons("add-tap-controls",[["add-tap","Add Tap…"]])] : [])]}));
       empty = s.read ? "Loading taps…" : data ? "No matching taps." : "Taps are unavailable. Refresh to retry.";
@@ -543,7 +543,7 @@ const brewCatalog = (() => {
       const data = cached("adoption"); limited = !!(data && data.truncated);
       const titles = {ready:"Ready to Adopt",likely:"Likely Adoptable",unlikely:"Unlikely Adoptions",cannot:"Cannot Adopt"};
       content.push(c.choiceField({id:"adoption-filter",title:"Apps",choices:["available","ignored"],choiceTitles:["Available","Ignored"],value:s.adoptionFilter}));
-      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => titles[item.confidence]).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:[item.cask,item.version,item.reason].filter(Boolean).join(" · ").slice(0,256),accessory:item.ignored ? "Restore" : item.confidence === "cannot" ? "Unavailable" : "Preview",actions:item.ignored ? ["activate","restore"] : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
+      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => titles[item.confidence]).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:[item.cask,item.version,item.reason].filter(Boolean).join(" · ").slice(0,256),actions:item.ignored ? ["activate","restore"] : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
       actions = [c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"ignore",title:"Ignore App"}),c.itemAction({id:"restore",title:"Restore App"})];
       empty = s.read ? "Finding existing Apps…" : data ? "No matching adoptable Apps." : "App discovery is unavailable. Refresh to retry.";
     }
@@ -572,7 +572,7 @@ const brewCatalog = (() => {
       const items = model.packages({operation:"search",packages:tap.packages || []},cached("inventory"));
       const start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(items.length,e.start || 0)) : 0;
       const count = e.type === "load_range" ? Math.max(1,Math.min(600,e.count || 80)) : 80;
-      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,accessory:model.primary(item) === "install" ? "Install" : item.isInstalled ? "Installed" : "Details",actions:model.actions(item),icon:model.packageIcon(item)}));
+      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,subtitle:item.isInstalled ? "Installed" : undefined,actions:model.actions(item),icon:model.packageIcon(item)}));
       content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),emptyText:"This tap has no listed packages.",actions:[c.itemAction({id:"activate",title:"Open",default:true}),c.itemAction({id:"details",title:"Show Details"}),c.itemAction({id:"uninstall",title:"Uninstall…"}),c.itemAction({id:"pin",title:"Pin"}),c.itemAction({id:"unpin",title:"Unpin"}),c.itemAction({id:"preview",title:"Preview Changes"})]}));
       if (tap.truncated) content.push(c.text({id:"partial-tap",text:"The tap package listing is partial."}));
     }
