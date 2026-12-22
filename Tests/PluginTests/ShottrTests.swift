@@ -68,7 +68,7 @@ private struct NoHostCommands: CatalogueCommandExecutor {
 }
 
 final class ShottrTests: XCTestCase {
-    func testShottrDeclaresExactlyItsCaptureLinksAndRunsEachCommandWithoutAScript() throws {
+    func testShottrDeclaresExactlyItsLinksAndRunsEachCommandWithoutAScript() throws {
         let package = try ShottrPluginFixture.load()
 
         XCTAssertEqual(package.manifest.id.rawValue, "com.spinnet.shottr")
@@ -79,11 +79,15 @@ final class ShottrTests: XCTestCase {
         XCTAssertEqual(app.bundleID, ShottrPluginFixture.bundleID)
         XCTAssertEqual(app.name, "Shottr")
         XCTAssertEqual(app.operationFamilies, [], "Shottr needs no Apple Events")
-        XCTAssertEqual(Set(app.deepLinkTemplates.flatMap { $0.concreteLinks ?? [] }), [
+        XCTAssertEqual(Set(app.deepLinkTemplates.flatMap { $0.concreteLinks ?? [] }), Set([
             "shottr://grab/area", "shottr://grab/fullscreen", "shottr://grab/window", "shottr://grab/repeat",
             "shottr://grab/scrolling", "shottr://grab/scrolling/reverse", "shottr://grab/append",
-            "shottr://grab/delayed=3", "shottr://grab/delayed=5", "shottr://grab/delayed=10"
-        ])
+            "shottr://grab/delayed=3", "shottr://grab/delayed=5", "shottr://grab/delayed=10",
+            "shottr://ocr", "shottr://load/clipboard", "shottr://load/file", "shottr://show",
+            "shottr://uploads", "shottr://settings"
+        ] + ["area", "fullscreen", "window", "repeat", "scrolling"].flatMap { capture in
+            ["copy", "save", "edit", "pin", "thumbnail"].map { "shottr://grab/\(capture)?then=\($0)" }
+        }))
         XCTAssertEqual(
             package.manifest.commands.map(\.id.rawValue),
             [
@@ -94,7 +98,14 @@ final class ShottrTests: XCTestCase {
                 "shottr.capture_scrolling",
                 "shottr.capture_scrolling_reverse",
                 "shottr.capture_delayed",
-                "shottr.append_capture"
+                "shottr.append_capture",
+                "shottr.custom_capture",
+                "shottr.recognize_text",
+                "shottr.open_clipboard_image",
+                "shottr.open_file",
+                "shottr.show",
+                "shottr.manage_uploads",
+                "shottr.settings"
             ]
         )
         XCTAssertTrue(package.manifest.commands.allSatisfy {
@@ -105,10 +116,10 @@ final class ShottrTests: XCTestCase {
         XCTAssertEqual(package.manifest.preset.defaultPrimaryCommandID,
                        CommandID("shottr.capture_area"))
         XCTAssertEqual(Set(package.manifest.preset.defaultAlternateCommandIDs),
-                       Set(package.manifest.commands.dropFirst().map(\.id)))
+                       Set(package.manifest.commands.dropFirst().prefix(7).map(\.id) + [CommandID("shottr.recognize_text")]))
         XCTAssertEqual(
             package.manifest.commands.filter(\.isConfigurable).map(\.id.rawValue),
-            ["shottr.capture_delayed"]
+            ["shottr.capture_delayed", "shottr.custom_capture"]
         )
         let delayed = try XCTUnwrap(package.manifest.commands.first { $0.id.rawValue == "shottr.capture_delayed" })
         XCTAssertEqual(delayed.configurationFields.compactMap(\.key), ["delay_seconds"])
@@ -156,7 +167,14 @@ final class ShottrDeepLinkTests: XCTestCase {
             "shottr.capture_scrolling": "shottr://grab/scrolling",
             "shottr.capture_scrolling_reverse": "shottr://grab/scrolling/reverse",
             "shottr.capture_delayed": "shottr://grab/delayed=3",
-            "shottr.append_capture": "shottr://grab/append"
+            "shottr.append_capture": "shottr://grab/append",
+            "shottr.custom_capture": "shottr://grab/area?then=copy",
+            "shottr.recognize_text": "shottr://ocr",
+            "shottr.open_clipboard_image": "shottr://load/clipboard",
+            "shottr.open_file": "shottr://load/file",
+            "shottr.show": "shottr://show",
+            "shottr.manage_uploads": "shottr://uploads",
+            "shottr.settings": "shottr://settings"
         ]
         for command in package.manifest.commands {
             let outcome = runner.invoke(try ShottrPluginFixture.action(command.id.rawValue, in: package), using: registry)

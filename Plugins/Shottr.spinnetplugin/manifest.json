@@ -4,7 +4,7 @@
   "id": "com.spinnet.shottr",
   "name": "Shottr",
   "icon": {"image": "icons/app.png"},
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app"],
   "capability_scopes": [{
@@ -17,7 +17,14 @@
       "shottr.capture_scrolling",
       "shottr.capture_scrolling_reverse",
       "shottr.capture_delayed",
-      "shottr.append_capture"
+      "shottr.append_capture",
+      "shottr.custom_capture",
+      "shottr.recognize_text",
+      "shottr.open_clipboard_image",
+      "shottr.open_file",
+      "shottr.show",
+      "shottr.manage_uploads",
+      "shottr.settings"
     ],
     "data_types": [],
     "includes_existing_host_data": false,
@@ -34,7 +41,18 @@
         {"id": "scrolling-reverse", "url": "shottr://grab/scrolling/reverse"},
         {"id": "delayed", "url": "shottr://grab/delayed={delay_seconds}",
          "parameters": [{"key": "delay_seconds", "kind": "choice", "choices": ["3", "5", "10"]}]},
-        {"id": "append", "url": "shottr://grab/append"}
+        {"id": "append", "url": "shottr://grab/append"},
+        {"id": "custom", "url": "shottr://grab/{capture}?then={then}",
+         "parameters": [
+           {"key": "capture", "kind": "choice", "choices": ["area", "fullscreen", "window", "repeat", "scrolling"]},
+           {"key": "then", "kind": "choice", "choices": ["copy", "save", "edit", "pin", "thumbnail"]}
+         ]},
+        {"id": "ocr", "url": "shottr://ocr"},
+        {"id": "load-clipboard", "url": "shottr://load/clipboard"},
+        {"id": "load-file", "url": "shottr://load/file"},
+        {"id": "show", "url": "shottr://show"},
+        {"id": "uploads", "url": "shottr://uploads"},
+        {"id": "settings", "url": "shottr://settings"}
       ]
     }]
   }],
@@ -49,10 +67,12 @@
       "shottr.capture_scrolling",
       "shottr.capture_scrolling_reverse",
       "shottr.capture_delayed",
-      "shottr.append_capture"
+      "shottr.append_capture",
+      "shottr.recognize_text"
     ],
     "default_inputs": {
-      "shottr.capture_delayed": {"delay_seconds": "3"}
+      "shottr.capture_delayed": {"delay_seconds": "3"},
+      "shottr.custom_capture": {"capture": "area", "then": "copy"}
     }
   },
   "commands": [{
@@ -130,5 +150,72 @@
     "is_configurable": false,
     "host_command": "apps.openDeepLink",
     "deep_link_template": "append"
+  }, {
+    "id": "shottr.custom_capture",
+    "icon": {"symbol": "camera.badge.ellipsis"},
+    "title": "Custom Capture",
+    "description": "Captures with Shottr, then does what you choose with the screenshot.",
+    "execution": "host",
+    "is_configurable": true,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "custom",
+    "configuration_fields": [
+      {"key": "capture", "kind": "choice", "title": "Capture", "choices": ["area", "fullscreen", "window", "repeat", "scrolling"], "choice_titles": ["Area", "Full screen", "Window", "Previous area", "Scrolling"]},
+      {"key": "then", "kind": "choice", "title": "After capture", "choices": ["copy", "save", "edit", "pin", "thumbnail"], "choice_titles": ["Copy", "Save", "Edit", "Pin on screen", "Show thumbnail"]}
+    ]
+  }, {
+    "id": "shottr.recognize_text",
+    "icon": {"symbol": "text.viewfinder"},
+    "title": "Recognize Text/QR",
+    "description": "Recognizes text or a QR code in a screen area with Shottr, using Shottr's Screen Recording permission.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "ocr"
+  }, {
+    "id": "shottr.open_clipboard_image",
+    "icon": {"symbol": "doc.on.clipboard"},
+    "title": "Open Clipboard Image",
+    "description": "Opens the image on the clipboard in Shottr.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "load-clipboard"
+  }, {
+    "id": "shottr.open_file",
+    "icon": {"symbol": "folder"},
+    "title": "Open File",
+    "description": "Lets you choose an image file to open in Shottr.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "load-file"
+  }, {
+    "id": "shottr.show",
+    "icon": {"symbol": "macwindow.on.rectangle"},
+    "title": "Show Shottr",
+    "description": "Shows Shottr.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "show"
+  }, {
+    "id": "shottr.manage_uploads",
+    "icon": {"symbol": "icloud"},
+    "title": "Manage Uploads",
+    "description": "Opens the web page with your Shottr Cloud uploads.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "uploads"
+  }, {
+    "id": "shottr.settings",
+    "icon": {"symbol": "gearshape"},
+    "title": "Shottr Settings",
+    "description": "Opens Shottr's settings.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "apps.openDeepLink",
+    "deep_link_template": "settings"
   }]
 }

@@ -83,6 +83,24 @@ and exact upstream notices, and add public kit tests here. Being official grants
 no extra authority; additions need an implemented public contract before
 onboarding. Emoji remains an external proof workload.
 
+## Covering an App's actions
+
+A Plugin offers only the Commands its manifest declares; Spinnet does not read
+an App's actions. A Plugin with `control_external_app` therefore keeps a record
+in `Tests/Fixtures/AppInterfaces/<Package>.json` of every entry point the App
+documents (URL scheme, scripting dictionary or automation guide). Give each one
+its `commands`, or the reason it is `omitted`. `swift test` fails on a missing
+record, an entry with neither, or a Command the record does not name.
+
+Before releasing such a Plugin, find Apps updated since their record was checked:
+
+```sh
+CHECK_INSTALLED_APPS=1 swift test --filter AppInterfaceCoverageTests
+```
+
+For each one reported, read the record's `source` again, add what is new and set
+`checked_app_version`.
+
 ## Writing Plugin text
 
 Write plain, short and specific English for every official Plugin, and ship a

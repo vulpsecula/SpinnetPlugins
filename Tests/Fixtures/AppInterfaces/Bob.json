@@ -1,0 +1,62 @@
+{
+  "bundle_id": "com.hezongyidev.Bob",
+  "checked_app_version": "1.22.0",
+  "source": "https://bobtranslate.com/guide/integration/applescript.html",
+  "entries": {
+    "translate/selectionTranslate": {
+      "commands": [
+        "bob.selection_translate"
+      ]
+    },
+    "translate/snipTranslate": {
+      "commands": [
+        "bob.snip_translate"
+      ]
+    },
+    "translate/inputTranslate": {
+      "commands": [
+        "bob.input_translate"
+      ]
+    },
+    "translate/pasteboardTranslate": {
+      "commands": [
+        "bob.pasteboard_translate"
+      ]
+    },
+    "translate/translateText": {
+      "commands": [
+        "bob.translate_text"
+      ]
+    },
+    "translate/silentSelectionTranslate": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "translate/silentInputBoxTranslate": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "translate/showWindow": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "translate/translateImage": {
+      "omitted": "Takes image data, which no Command has to give."
+    },
+    "ocr/snipOCR": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "ocr/snipOCR isSilent": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "ocr/fileOCR": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "ocr/pasteboardOCR": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "ocr/showWindow": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+    },
+    "ocr/ocrImage": {
+      "omitted": "Takes image data, which no Command has to give."
+    }
+  }
+}

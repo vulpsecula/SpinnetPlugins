@@ -1,0 +1,82 @@
+{
+  "bundle_id": "cc.ffitch.shottr",
+  "checked_app_version": "1.10.0",
+  "source": "https://shottr.cc/kb/urlschemes",
+  "entries": {
+    "shottr://show": {
+      "commands": [
+        "shottr.show"
+      ]
+    },
+    "shottr://grab/fullscreen": {
+      "commands": [
+        "shottr.capture_fullscreen"
+      ]
+    },
+    "shottr://grab/area": {
+      "commands": [
+        "shottr.capture_area"
+      ]
+    },
+    "shottr://grab/repeat": {
+      "commands": [
+        "shottr.capture_repeat_area"
+      ]
+    },
+    "shottr://grab/window": {
+      "commands": [
+        "shottr.capture_window"
+      ]
+    },
+    "shottr://grab/scrolling": {
+      "commands": [
+        "shottr.capture_scrolling"
+      ]
+    },
+    "shottr://grab/scrolling/reverse": {
+      "commands": [
+        "shottr.capture_scrolling_reverse"
+      ]
+    },
+    "shottr://grab/delayed": {
+      "commands": [
+        "shottr.capture_delayed"
+      ]
+    },
+    "shottr://grab/append": {
+      "commands": [
+        "shottr.append_capture"
+      ]
+    },
+    "?then= on grab links": {
+      "commands": [
+        "shottr.custom_capture"
+      ]
+    },
+    "shottr://ocr": {
+      "commands": [
+        "shottr.recognize_text"
+      ]
+    },
+    "shottr://load/clipboard": {
+      "commands": [
+        "shottr.open_clipboard_image"
+      ]
+    },
+    "shottr://load/file": {
+      "commands": [
+        "shottr.open_file"
+      ]
+    },
+    "shottr://uploads": {
+      "commands": [
+        "shottr.manage_uploads"
+      ]
+    },
+    "shottr://settings": {
+      "commands": [
+        "shottr.settings"
+      ]
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "bundle_id": "com.spotify.client",
+  "checked_app_version": "1.3.12.2781",
+  "source": "Spotify.app/Contents/Resources/Spotify.sdef",
+  "entries": {
+    "playpause": {
+      "commands": [
+        "spotify.toggle"
+      ]
+    },
+    "play": {
+      "commands": [
+        "spotify.play"
+      ]
+    },
+    "pause": {
+      "commands": [
+        "spotify.pause"
+      ]
+    },
+    "next track": {
+      "commands": [
+        "spotify.next"
+      ]
+    },
+    "previous track": {
+      "commands": [
+        "spotify.previous"
+      ]
+    },
+    "sound volume": {
+      "commands": [
+        "spotify.volume-up",
+        "spotify.volume-down",
+        "spotify.volume",
+        "spotify.mute"
+      ]
+    },
+    "shuffling": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+    },
+    "repeating": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+    },
+    "player position": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+    },
+    "play track": {
+      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+    },
+    "current track": {
+      "omitted": "Information to show, not an action."
+    }
+  }
+}
