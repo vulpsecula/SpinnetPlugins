@@ -1,11 +1,20 @@
 {
   "pins" : [
     {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "bef2743ccad93e1c04e70c44cd80252d90d2637f",
+        "version" : "2.11.0"
+      }
+    },
+    {
       "identity" : "spinnet",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/vulpsecula/Spinnet.git",
       "state" : {
-        "revision" : "14bbaf1d016890154f78dc95f7ca2980ec8c3fc3"
+        "revision" : "b4feb69277eb6f50aa469c4266c3dffc72e13ca8"
       }
     }
   ],
