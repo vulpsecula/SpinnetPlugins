@@ -37,16 +37,25 @@
       ]
     },
     "shuffling": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+      "commands": [
+        "spotify.shuffle"
+      ]
     },
     "repeating": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+      "commands": [
+        "spotify.repeat"
+      ]
     },
     "player position": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+      "commands": [
+        "spotify.forward",
+        "spotify.back"
+      ]
     },
     "play track": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Spotify does not offer it yet."
+      "commands": [
+        "spotify.play-link"
+      ]
     },
     "current track": {
       "omitted": "Information to show, not an action."

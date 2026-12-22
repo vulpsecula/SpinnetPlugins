@@ -5,7 +5,7 @@ import SpinnetPluginTestKit
 
 private enum BobPluginFixture {
     static let bundleID = "com.hezongyidev.Bob"
-    static let operationFamily = "translate"
+    static let operationFamilies = ["translate", "ocr"]
 
     static func load() throws -> PluginPackage {
         try PluginUnderTest(named: "Bob.spinnetplugin").package
@@ -47,31 +47,10 @@ final class BobTests: XCTestCase {
         }
         XCTAssertEqual(
             package.manifest.scope(for: .controlExternalApp)?.externalApps,
-            [.init(bundleID: BobPluginFixture.bundleID, operationFamilies: [BobPluginFixture.operationFamily])]
+            [.init(bundleID: BobPluginFixture.bundleID, operationFamilies: BobPluginFixture.operationFamilies)]
         )
         XCTAssertEqual(ReviewedAppInterface.interface(for: BobPluginFixture.bundleID)?.name, "Bob")
         XCTAssertTrue(package.manifest.commands.allSatisfy { !$0.id.rawValue.hasPrefix("translator.") })
-    }
-
-    /// Bob's scope is persisted as it was before the Reviewed App Interface,
-    /// so a grant the user gave carries over unchanged.
-    func testAGrantForBobsScopeAsPersistedStillAuthorizesIt() throws {
-        let package = try BobPluginFixture.load()
-        let persisted = try JSONDecoder().decode(PluginCapabilityScope.self, from: Data(#"""
-        {"capability": "control_external_app",
-         "command_ids": ["bob.selection_translate", "bob.snip_translate", "bob.input_translate",
-                         "bob.pasteboard_translate", "bob.translate_text"],
-         "data_types": [], "external_apps": [{"bundle_id": "com.hezongyidev.Bob", "operation_families": ["translate"]}],
-         "https_hosts": [], "includes_existing_host_data": false}
-        """#.utf8))
-        let grants = PluginCapabilityGrantStore(grants: [PluginCapabilityGrant(
-            pluginID: package.manifest.id, pluginVersion: package.manifest.version,
-            capability: .controlExternalApp, decision: .granted, scope: persisted
-        )])
-
-        XCTAssertEqual(grants.decision(for: package.manifest.id, pluginVersion: package.manifest.version,
-                                       capability: .controlExternalApp,
-                                       scope: package.manifest.scope(for: .controlExternalApp)), .granted)
     }
 
     func testHostExplainsAnUnsupportedExternalAppOperationWithoutRemovingItsAction() throws {
@@ -127,7 +106,15 @@ final class BobScriptTests: XCTestCase {
             ("bob.snip_translate", "snipTranslate", .null),
             ("bob.input_translate", "inputTranslate", .null),
             ("bob.pasteboard_translate", "pasteboardTranslate", .null),
-            ("bob.translate_text", "translateText", .string(text))
+            ("bob.translate_text", "translateText", .string(text)),
+            ("bob.silent_selection_translate", "silentSelectionTranslate", .null),
+            ("bob.silent_input_box_translate", "silentInputBoxTranslate", .null),
+            ("bob.show_translate_window", "showWindow", .null),
+            ("bob.snip_ocr", "snipOCR", .null),
+            ("bob.silent_snip_ocr", "snipOCR", .null),
+            ("bob.file_ocr", "fileOCR", .null),
+            ("bob.pasteboard_ocr", "pasteboardOCR", .null),
+            ("bob.show_ocr_window", "showWindow", .null)
         ]
 
         for (commandID, _, input) in operations {
@@ -138,6 +125,7 @@ final class BobScriptTests: XCTestCase {
             XCTAssertEqual(try supervisor.execute(action, in: package, using: broker), .null)
         }
 
+        XCTAssertEqual(Set(operations.map(\.0)), Set(package.manifest.commands.map(\.id.rawValue)))
         XCTAssertEqual(sent.count, operations.count)
         XCTAssertEqual(selectedTextReads, 1, "Only the selection Command reads the selection")
         for (request, operation) in zip(sent, operations) {
@@ -148,8 +136,9 @@ final class BobScriptTests: XCTestCase {
             if operation.1 == "translateText" {
                 body["text"] = .string(operation.0 == "bob.selection_translate" ? "Selected text" : text)
             }
+            if operation.0 == "bob.silent_snip_ocr" { body["isSilent"] = .bool(true) }
             XCTAssertEqual(argument, .object([
-                "path": .string("translate"),
+                "path": .string(operation.0.hasSuffix("_ocr") || operation.0 == "bob.show_ocr_window" ? "ocr" : "translate"),
                 "body": .object(body)
             ]))
         }

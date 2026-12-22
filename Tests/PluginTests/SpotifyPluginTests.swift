@@ -22,7 +22,8 @@ extension SpotifyPluginTests {
         XCTAssertEqual(manifest.value(atPointer: "/external_app_connections"), .array([.object([
             "bundle_id": .string("com.spotify.client"),
             "command_ids": .array(["spotify.toggle", "spotify.play", "spotify.pause", "spotify.previous", "spotify.next",
-                                  "spotify.volume-up", "spotify.volume-down", "spotify.volume", "spotify.mute"].map(JSONValue.string))
+                                  "spotify.volume-up", "spotify.volume-down", "spotify.volume", "spotify.mute",
+                "spotify.shuffle", "spotify.repeat", "spotify.forward", "spotify.back", "spotify.play-link"].map(JSONValue.string))
         ])]))
         let plugin = try PluginUnderTest(packageAt: directory)
         XCTAssertFalse(plugin.manifest.commands.contains { $0.id.rawValue == "spotify.connect" })
@@ -178,7 +179,8 @@ extension SpotifyPluginTests {
         XCTAssertEqual(preset.readiness, .readyToUse)
         XCTAssertTrue(preset.isConfigurable)
         XCTAssertEqual(preset.declaration.defaultPrimaryCommandID?.rawValue, "spotify.toggle")
-        XCTAssertEqual(Set(preset.commands.map(\.id.rawValue)), Set(["spotify.toggle", "spotify.play", "spotify.pause", "spotify.previous", "spotify.next", "spotify.volume-up", "spotify.volume-down", "spotify.volume", "spotify.mute"]))
+        XCTAssertEqual(Set(preset.commands.map(\.id.rawValue)), Set(["spotify.toggle", "spotify.play", "spotify.pause", "spotify.previous", "spotify.next", "spotify.volume-up", "spotify.volume-down", "spotify.volume", "spotify.mute",
+                "spotify.shuffle", "spotify.repeat", "spotify.forward", "spotify.back", "spotify.play-link"]))
         XCTAssertEqual(preset.declaration.defaultInputs[CommandID("spotify.volume")], .string("50"))
         let configuration = try HostConfiguration(actions: [], menu: MenuConfiguration(slots: [.empty]))
         let editor = HostConfigurationEditor(registry: registry, configuration: configuration)
@@ -188,7 +190,7 @@ extension SpotifyPluginTests {
         let edited = try editor.configuredMenuItem(at: 0, pluginID: plugin.manifest.id,
             primaryCommandID: CommandID("spotify.volume"), alternateCommandIDs: alternates,
             inputs: [CommandID("spotify.volume"): .string("37")])
-        XCTAssertEqual(edited.actions.count, 9)
+        XCTAssertEqual(edited.actions.count, 14)
         let configuredPrimary = try XCTUnwrap(edited.actions.first { $0.id == edited.menu.items.first?.primaryActionID })
         XCTAssertEqual(configuredPrimary.commandID.rawValue, "spotify.volume")
         XCTAssertEqual(configuredPrimary.input, .string("37"))
@@ -509,4 +511,45 @@ private func historicalManifestForDataComparison(_ url: URL) throws -> PluginMan
     json.removeValue(forKey: "candidate_contracts")
     json["engines"] = ["spinnet": "^1.0.0"]
     return try JSONDecoder().decode(PluginManifest.self, from: JSONSerialization.data(withJSONObject: json))
+}
+
+extension SpotifyPluginTests {
+    func testShuffleRepeatAndPositionReportWhatSpotifyAnswers() throws {
+        let plugin = try PluginUnderTest(packageAt: directory)
+        let helper = try PluginTestHelper(); defer { helper.shutdown() }
+        let cases: [(String, String, JSONValue?, JSONValue, String)] = [
+            ("spotify.shuffle", "toggle_shuffle", nil, .object(["shuffling": .bool(true)]), "Spotify shuffle is on."),
+            ("spotify.shuffle", "toggle_shuffle", nil, .object(["shuffling": .bool(false)]), "Spotify shuffle is off."),
+            ("spotify.repeat", "toggle_repeat", nil, .object(["repeating": .bool(true)]), "Spotify repeat is on."),
+            ("spotify.repeat", "toggle_repeat", nil, .object(["repeating": .bool(false)]), "Spotify repeat is off."),
+            ("spotify.forward", "adjust_position", .object(["delta": .number(15)]), .object(["position": .number(65.4)]), "Spotify position: 1:05."),
+            ("spotify.back", "adjust_position", .object(["delta": .number(-15)]), .object(["position": .number(0)]), "Spotify position: 0:00."),
+            ("spotify.shuffle", "toggle_shuffle", nil, .null, "Change sent to Spotify, but it could not be confirmed.")
+        ]
+        for (command, operation, arguments, result, toast) in cases {
+            let run = helper.run(PluginTestInvocation(command), of: plugin,
+                answering: RecordedHostServices(operations: ["apps.perform": .value(result)]))
+            XCTAssertEqual(try run.answer().toast, toast)
+            XCTAssertEqual(run.requests.map { $0.input.value(atPointer: "/operation") }, [.string(operation)])
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments"), arguments)
+        }
+    }
+
+    func testPlayLinkTurnsWhatSpotifyCopiesIntoItsURI() throws {
+        let plugin = try PluginUnderTest(packageAt: directory)
+        let helper = try PluginTestHelper(); defer { helper.shutdown() }
+        let id = "4uLU6hMCjMI75M1A2tKUQC"
+        for (link, kind) in [("https://open.spotify.com/track/\(id)?si=abc", "track"), (" https://open.spotify.com/intl-de/album/\(id) ", "album"),
+                             ("spotify:playlist:\(id)", "playlist")] {
+            let run = helper.run(PluginTestInvocation("spotify.play-link", input: .string(link)), of: plugin,
+                answering: RecordedHostServices(operations: ["apps.perform": .value(.null)]))
+            XCTAssertEqual(try run.answer().toast, "Link sent to Spotify.")
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments/uri"), .string("spotify:\(kind):\(id)"))
+        }
+        for bad in ["", "Never Gonna Give You Up", "https://example.com/track/\(id)", "https://open.spotify.com/user/\(id)", "spotify:track:short"] {
+            let run = helper.run(PluginTestInvocation("spotify.play-link", input: .string(bad)), of: plugin, answering: RecordedHostServices())
+            XCTAssertEqual(try run.answer().toast, "Play Link needs a link copied from Spotify.")
+            XCTAssertTrue(run.requests.isEmpty)
+        }
+    }
 }

@@ -6,10 +6,10 @@ final class SpotifyDistributionTests: XCTestCase {
     func testBundledSpotifyKeepsAcceptedIdentityOnStableContract() throws {
         let plugin = try PluginUnderTest(named: "Spotify.spinnetplugin")
         XCTAssertEqual(plugin.manifest.id.rawValue, "com.spinnet.external.spotify")
-        XCTAssertEqual(plugin.manifest.version, "1.3.0")
+        XCTAssertEqual(plugin.manifest.version, "1.4.0")
         XCTAssertEqual(plugin.manifest.hostCompatibility.rawValue, "^1.0.0")
 
-        XCTAssertEqual(plugin.manifest.commands.count, 9)
+        XCTAssertEqual(plugin.manifest.commands.count, 14)
     }
 
     func testPlaybackNeedsTheScopedControlGrant() throws {

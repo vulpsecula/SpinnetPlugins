@@ -1,6 +1,6 @@
 (() => {
   // Bob owns clipboard, capture, input UI, and translation results. This
-  // Plugin only chooses one of the translation operations in the Host's
+  // Plugin only chooses one of the operations in the Host's
   // Reviewed App Interface for Bob. The selection is read by the Host, which
   // falls back to a copy where Bob's own read often fails; Bob reads it
   // itself only when the Host cannot.
@@ -9,7 +9,15 @@
     "bob.snip_translate": "snipTranslate",
     "bob.input_translate": "inputTranslate",
     "bob.pasteboard_translate": "pasteboardTranslate",
-    "bob.translate_text": "translateText"
+    "bob.translate_text": "translateText",
+    "bob.snip_ocr": "snipOCR",
+    "bob.silent_snip_ocr": "silentSnipOCR",
+    "bob.file_ocr": "fileOCR",
+    "bob.pasteboard_ocr": "pasteboardOCR",
+    "bob.silent_selection_translate": "silentSelectionTranslate",
+    "bob.silent_input_box_translate": "silentInputBoxTranslate",
+    "bob.show_translate_window": "showTranslateWindow",
+    "bob.show_ocr_window": "showOCRWindow"
   };
   let operation = operations[commandID];
   if (!operation) throw new Error("Unknown Bob Command " + commandID);

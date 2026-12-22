@@ -29,31 +29,47 @@
       ]
     },
     "translate/silentSelectionTranslate": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.silent_selection_translate"
+      ]
     },
     "translate/silentInputBoxTranslate": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.silent_input_box_translate"
+      ]
     },
     "translate/showWindow": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.show_translate_window"
+      ]
     },
     "translate/translateImage": {
       "omitted": "Takes image data, which no Command has to give."
     },
     "ocr/snipOCR": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.snip_ocr"
+      ]
     },
     "ocr/snipOCR isSilent": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.silent_snip_ocr"
+      ]
     },
     "ocr/fileOCR": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.file_ocr"
+      ]
     },
     "ocr/pasteboardOCR": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.pasteboard_ocr"
+      ]
     },
     "ocr/showWindow": {
-      "omitted": "Needs a Host release: the Reviewed App Interface for Bob does not offer it yet."
+      "commands": [
+        "bob.show_ocr_window"
+      ]
     },
     "ocr/ocrImage": {
       "omitted": "Takes image data, which no Command has to give."

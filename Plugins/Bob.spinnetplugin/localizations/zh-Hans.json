@@ -12,5 +12,21 @@
   "Translates this Slot's text with Bob.": "用 Bob 翻译此槽位的文本。",
   "Text": "文本",
   "Text for Bob to translate": "要用 Bob 翻译的文本",
-  "Set the text for Bob to translate.": "设置要用 Bob 翻译的文本。"
+  "Set the text for Bob to translate.": "设置要用 Bob 翻译的文本。",
+  "Screenshot OCR": "截图 OCR",
+  "Recognizes text in a screen area and shows it in Bob's OCR window.": "识别屏幕区域中的文本，并在 Bob 的 OCR 窗口中显示。",
+  "Silent Screenshot OCR": "静默截图 OCR",
+  "Recognizes text in a screen area with Bob and copies it without opening a window.": "用 Bob 识别屏幕区域中的文本并直接拷贝，不打开窗口。",
+  "Image File OCR": "访达选图 OCR",
+  "Lets you choose image files and recognizes their text with Bob.": "选择图片文件，用 Bob 识别其中的文本。",
+  "Clipboard OCR": "剪贴板 OCR",
+  "Recognizes text in the image on the clipboard with Bob.": "用 Bob 识别剪贴板图片中的文本。",
+  "Silent Selection Translate": "静默划词翻译",
+  "Replaces the selected text with Bob's translation. Needs Bob 1.21.0 or later and editable text.": "用 Bob 的译文替换所选文本。需要 Bob 1.21.0 或更高版本，且文本可编辑。",
+  "Silent Input Box Translate": "静默输入框翻译",
+  "Replaces everything in the current input box with Bob's translation. Needs Bob 1.21.0 or later.": "用 Bob 的译文替换当前输入框的全部内容。需要 Bob 1.21.0 或更高版本。",
+  "Show Translation Window": "显示翻译窗口",
+  "Shows Bob's translation window.": "显示 Bob 的翻译窗口。",
+  "Show OCR Window": "显示 OCR 窗口",
+  "Shows Bob's OCR window.": "显示 Bob 的 OCR 窗口。"
 }

@@ -4,7 +4,7 @@
   "id": "com.spinnet.bob",
   "name": "Bob",
   "icon": {"image": "icons/app.png"},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "read_selected_text", "read_current_clipboard"],
   "optional_capabilities": ["read_current_clipboard"],
@@ -15,14 +15,22 @@
       "bob.snip_translate",
       "bob.input_translate",
       "bob.pasteboard_translate",
-      "bob.translate_text"
+      "bob.translate_text",
+      "bob.snip_ocr",
+      "bob.silent_snip_ocr",
+      "bob.file_ocr",
+      "bob.pasteboard_ocr",
+      "bob.silent_selection_translate",
+      "bob.silent_input_box_translate",
+      "bob.show_translate_window",
+      "bob.show_ocr_window"
     ],
     "data_types": [],
     "includes_existing_host_data": false,
     "https_hosts": [],
     "external_apps": [{
       "bundle_id": "com.hezongyidev.Bob",
-      "operation_families": ["translate"]
+      "operation_families": ["translate", "ocr"]
     }]
   }, {
     "capability": "read_selected_text",
@@ -40,7 +48,8 @@
     "default_alternate_command_ids": [
       "bob.input_translate",
       "bob.pasteboard_translate",
-      "bob.snip_translate"
+      "bob.snip_translate",
+      "bob.snip_ocr"
     ]
   },
   "commands": [{
@@ -88,5 +97,69 @@
       "title": "Text",
       "placeholder": "Text for Bob to translate"
     }
+  }, {
+    "id": "bob.snip_ocr",
+    "icon": {"symbol": "text.viewfinder"},
+    "title": "Screenshot OCR",
+    "description": "Recognizes text in a screen area and shows it in Bob's OCR window.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.silent_snip_ocr",
+    "icon": {"symbol": "doc.on.doc"},
+    "title": "Silent Screenshot OCR",
+    "description": "Recognizes text in a screen area with Bob and copies it without opening a window.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.file_ocr",
+    "icon": {"symbol": "photo"},
+    "title": "Image File OCR",
+    "description": "Lets you choose image files and recognizes their text with Bob.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.pasteboard_ocr",
+    "icon": {"symbol": "list.clipboard"},
+    "title": "Clipboard OCR",
+    "description": "Recognizes text in the image on the clipboard with Bob.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.silent_selection_translate",
+    "icon": {"symbol": "arrow.left.arrow.right"},
+    "title": "Silent Selection Translate",
+    "description": "Replaces the selected text with Bob's translation. Needs Bob 1.21.0 or later and editable text.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.silent_input_box_translate",
+    "icon": {"symbol": "character.cursor.ibeam"},
+    "title": "Silent Input Box Translate",
+    "description": "Replaces everything in the current input box with Bob's translation. Needs Bob 1.21.0 or later.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.show_translate_window",
+    "icon": {"symbol": "macwindow"},
+    "title": "Show Translation Window",
+    "description": "Shows Bob's translation window.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
+  }, {
+    "id": "bob.show_ocr_window",
+    "icon": {"symbol": "macwindow.on.rectangle"},
+    "title": "Show OCR Window",
+    "description": "Shows Bob's OCR window.",
+    "execution": "javascript",
+    "is_configurable": false,
+    "script": "translate.js"
   }]
 }

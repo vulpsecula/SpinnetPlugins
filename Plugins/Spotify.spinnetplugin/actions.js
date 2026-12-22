@@ -52,6 +52,31 @@
       return spinnet.ui.toast(t("Volume change sent to Spotify, but the volume could not be confirmed."));
     return spinnet.ui.toast(t("Spotify volume: {volume}%.", {volume: result.volume}));
   }
+  if (commandID === "spotify.shuffle" || commandID === "spotify.repeat") {
+    const shuffle = commandID === "spotify.shuffle";
+    const result = spinnet.apps.perform({bundle_id: "com.spotify.client", operation: shuffle ? "toggle_shuffle" : "toggle_repeat"});
+    const on = result && (shuffle ? result.shuffling : result.repeating);
+    if (typeof on !== "boolean") return spinnet.ui.toast(t("Change sent to Spotify, but it could not be confirmed."));
+    if (shuffle) return spinnet.ui.toast(on ? t("Spotify shuffle is on.") : t("Spotify shuffle is off."));
+    return spinnet.ui.toast(on ? t("Spotify repeat is on.") : t("Spotify repeat is off."));
+  }
+  if (commandID === "spotify.forward" || commandID === "spotify.back") {
+    const result = spinnet.apps.perform({bundle_id: "com.spotify.client", operation: "adjust_position",
+      arguments: {delta: commandID === "spotify.back" ? -15 : 15}});
+    if (!result || !Number.isFinite(result.position)) return spinnet.ui.toast(t("Change sent to Spotify, but it could not be confirmed."));
+    const seconds = Math.floor(result.position);
+    return spinnet.ui.toast(t("Spotify position: {time}.", {time: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")}));
+  }
+  if (commandID === "spotify.play-link") {
+    // Spotify's Share menu copies a web link, with a region in some and a
+    // tracking query in most; its URI holds the same kind and ID.
+    const link = typeof input === "string" ? input.trim() : "";
+    const match = /^(?:spotify:|https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?)(track|album|playlist|artist|episode|show)[:\/]([A-Za-z0-9]{22})(?:[?#].*)?$/i.exec(link);
+    if (!match) return spinnet.ui.toast(t("Play Link needs a link copied from Spotify."));
+    spinnet.apps.perform({bundle_id: "com.spotify.client", operation: "play_track",
+      arguments: {uri: "spotify:" + match[1].toLowerCase() + ":" + match[2]}});
+    return spinnet.ui.toast(t("Link sent to Spotify."));
+  }
   const selected = operations[commandID];
   if (!selected) throw new Error("Unknown Spotify Action.");
   spinnet.apps.perform({bundle_id: "com.spotify.client", operation: selected[0]});

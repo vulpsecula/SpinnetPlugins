@@ -4,7 +4,7 @@
   "id": "com.spinnet.external.spotify",
   "name": "Spotify",
   "icon": {"image": "icons/app.png"},
-  "version": "1.3.0",
+  "version": "1.4.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "control_external_app"
@@ -24,7 +24,12 @@
         "spotify.volume-up",
         "spotify.volume-down",
         "spotify.volume",
-        "spotify.mute"
+        "spotify.mute",
+        "spotify.shuffle",
+        "spotify.repeat",
+        "spotify.forward",
+        "spotify.back",
+        "spotify.play-link"
       ],
       "data_types": [],
       "includes_existing_host_data": false,
@@ -50,7 +55,9 @@
       "spotify.previous",
       "spotify.volume-up",
       "spotify.volume-down",
-      "spotify.mute"
+      "spotify.mute",
+      "spotify.shuffle",
+      "spotify.repeat"
     ],
     "default_inputs": {
       "spotify.volume": "50"
@@ -142,6 +149,56 @@
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
+    },
+    {
+      "id": "spotify.shuffle",
+      "icon": {"symbol": "shuffle"},
+      "title": "Shuffle",
+      "description": "Turns shuffle on or off in Spotify.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "spotify.repeat",
+      "icon": {"symbol": "repeat"},
+      "title": "Repeat",
+      "description": "Turns repeat on or off in Spotify.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "spotify.forward",
+      "icon": {"symbol": "goforward.15"},
+      "title": "Forward 15 Seconds",
+      "description": "Moves 15 seconds forward in the current Spotify track.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "spotify.back",
+      "icon": {"symbol": "gobackward.15"},
+      "title": "Back 15 Seconds",
+      "description": "Moves 15 seconds back in the current Spotify track.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "spotify.play-link",
+      "icon": {"symbol": "music.note"},
+      "title": "Play Link",
+      "description": "Plays a Spotify track, album, playlist, artist, episode or show from its link.",
+      "execution": "javascript",
+      "is_configurable": true,
+      "script": "actions.js",
+      "configuration_field": {
+        "kind": "text",
+        "title": "Spotify link",
+        "placeholder": "https://open.spotify.com/track/"
+      }
     }
   ],
   "external_app_connections": [
@@ -156,7 +213,12 @@
         "spotify.volume-up",
         "spotify.volume-down",
         "spotify.volume",
-        "spotify.mute"
+        "spotify.mute",
+        "spotify.shuffle",
+        "spotify.repeat",
+        "spotify.forward",
+        "spotify.back",
+        "spotify.play-link"
       ]
     }
   ]
