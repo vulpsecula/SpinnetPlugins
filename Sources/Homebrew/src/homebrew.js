@@ -209,9 +209,9 @@
     if (!cacheMemo.ignored) {
       try {
         const saved = spinnet.storage.get(prefix + "ignored-apps");
-        if (saved != null && (!Array.isArray(saved) || saved.some(item => typeof item !== "string"))) throw new Error(t("Ignored Apps data is invalid. Open Library, select Homebrew and choose \"Clear Plugin Data…\" to reset it."));
+        if (saved != null && (!Array.isArray(saved) || saved.some(item => typeof item !== "string"))) throw new Error(t("Ignored Apps data is invalid. Open Library, select Homebrew and choose \"Clear Plugin Data\" to reset it."));
         cacheMemo.ignored = saved || [];
-      } catch (error) { s.error = t(error.message || "Ignored Apps could not be loaded. Open Library, select Homebrew and choose \"Clear Plugin Data…\", then try again."); return null; }
+      } catch (error) { s.error = t(error.message || "Ignored Apps could not be loaded. Open Library, select Homebrew and choose \"Clear Plugin Data\", then try again."); return null; }
     }
     return new Set(cacheMemo.ignored);
   }
@@ -221,7 +221,7 @@
     if (ignored) values.add(identity); else values.delete(identity);
     const next = [...values].slice(-256);
     try { spinnet.storage.set({key:prefix + "ignored-apps",value:next}); cacheMemo.ignored = next; }
-    catch (error) { s.error = t(error.message || "Ignored Apps could not be saved. Open Library, select Homebrew and choose \"Clear Plugin Data…\", then try again."); }
+    catch (error) { s.error = t(error.message || "Ignored Apps could not be saved. Open Library, select Homebrew and choose \"Clear Plugin Data\", then try again."); }
   }
   function returnToList() {
     const route = s.origin || s.returnTo || {section:s.section,query:"",kind:"both"};

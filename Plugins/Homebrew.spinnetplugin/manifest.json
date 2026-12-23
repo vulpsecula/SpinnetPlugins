@@ -4,7 +4,7 @@
   "id": "com.spinnet.homebrew",
   "name": "Homebrew",
   "icon": {"image": "icons/mug.pdf", "template": true},
-  "version": "2.6.0",
+  "version": "2.6.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_reviewed_tools",
