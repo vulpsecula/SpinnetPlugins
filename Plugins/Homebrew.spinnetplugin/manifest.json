@@ -4,7 +4,7 @@
   "id": "com.spinnet.homebrew",
   "name": "Homebrew",
   "icon": {"image": "icons/mug.pdf", "template": true},
-  "version": "2.6.1",
+  "version": "2.7.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_reviewed_tools",
@@ -20,12 +20,11 @@
         "brew.installed",
         "brew.search",
         "brew.outdated",
-        "brew.update",
         "brew.adopt",
         "brew.services",
         "brew.taps",
-        "brew.doctor",
-        "brew.cleanup"
+        "brew.cleanup",
+        "brew.autoremove"
       ],
       "reviewed_tools": [
         {
@@ -61,12 +60,11 @@
         "brew.installed",
         "brew.search",
         "brew.outdated",
-        "brew.update",
         "brew.adopt",
         "brew.services",
         "brew.taps",
-        "brew.doctor",
-        "brew.cleanup"
+        "brew.cleanup",
+        "brew.autoremove"
       ],
       "reviewed_tools": [
         {
@@ -83,7 +81,6 @@
             "serviceRestart",
             "cleanup",
             "autoremove",
-            "update",
             "upgradeSelected",
             "pin",
             "unpin",
@@ -132,13 +129,6 @@
       "script": "brew-outdated.js"
     },
     {
-      "id": "brew.update",
-      "title": "Update",
-      "execution": "javascript",
-      "script": "brew-update.js",
-      "is_configurable": false
-    },
-    {
       "id": "brew.adopt",
       "title": "Adopt",
       "execution": "javascript",
@@ -160,32 +150,33 @@
       "script": "brew-taps.js"
     },
     {
-      "id": "brew.doctor",
-      "title": "Doctor",
-      "execution": "javascript",
-      "is_configurable": false,
-      "script": "brew-doctor.js"
-    },
-    {
       "id": "brew.cleanup",
       "title": "Cleanup",
       "execution": "javascript",
       "is_configurable": false,
       "script": "brew-cleanup.js"
+    },
+    {
+      "id": "brew.autoremove",
+      "title": "Autoremove",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "brew-autoremove.js"
     }
   ],
   "migrations": {
     "rename_commands": {
       "brew.open": "brew.installed",
-      "brew.vulnerabilities": "brew.doctor",
+      "brew.update": "brew.outdated",
+      "brew.doctor": "brew.installed",
+      "brew.vulnerabilities": "brew.installed",
       "brew.services-menu": "brew.services",
       "brew.clear-cache": "brew.cleanup",
-      "brew.autoremove": "brew.cleanup",
       "brew.install": "brew.search",
       "brew.uninstall": "brew.installed",
       "brew.info": "brew.installed",
-      "brew.config": "brew.doctor",
-      "brew.version": "brew.doctor",
+      "brew.config": "brew.installed",
+      "brew.version": "brew.installed",
       "brew.untap": "brew.taps",
       "brew.upgrade": "brew.outdated"
     }

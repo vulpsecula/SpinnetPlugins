@@ -3,8 +3,8 @@ const entryMode = "adopt";
 // Presentation policy for Host-projected Homebrew objects. No process or I/O.
 const t = spinnet.localized;
 const brewCatalog = (() => {
-  const sections = ["list","search","outdated","update","adopt","services","tap","doctor","cleanup"];
-  const titles = [t("List"),t("Search"),t("Outdated"),t("Update"),t("Adopt"),t("Services"),t("Tap"),t("Doctor"),t("Cleanup")];
+  const sections = ["list","search","outdated","adopt","services","tap","cleanup","autoremove"];
+  const titles = [t("List"),t("Search"),t("Outdated"),t("Adopt"),t("Services"),t("Tap"),t("Cleanup"),t("Autoremove")];
   // Group IDs in display order. Rows are grouped by ID; only the title is display text.
   const groupTitles = {running:t("Running"),stopped:t("Stopped"),ready:t("Ready to Adopt"),likely:t("Likely Adoptable"),unlikely:t("Probably Not Adoptable"),cannot:t("Cannot Adopt"),
     pinnedCasks:t("Pinned Casks"),pinnedFormulae:t("Pinned Formulae"),casks:t("Casks"),formulae:t("Formulae"),dependencies:t("Dependencies"),pinned:t("Pinned")};
@@ -43,11 +43,14 @@ const brewCatalog = (() => {
     if (!item.isInstalled) return "install";
     return item.outdated ? "upgrade" : "details";
   }
-  function actions(item) {
-    const result = ["activate","details"];
-    if (item.isInstalled) result.push("uninstall",item.pinned ? "unpin" : "pin");
-    if (primary(item) === "install" || primary(item) === "upgrade") result.push("preview");
-    return [...new Set(result)];
+  // What the item's menu offers: its page, then what can be done with it now.
+  // A page declares at most six, so Search leaves pinning to the package's page.
+  function actions(item, screen) {
+    const result = ["details"], next = primary(item);
+    if (next !== "details") result.push(next,"preview");
+    if (["list","outdated"].includes(screen)) result.push(item.pinned ? "unpin" : "pin");
+    if (screen === "outdated") return item.pinned ? result : result.concat("include");
+    return item.isInstalled ? result.concat("uninstall") : result;
   }
   function group(item, screen) {
     if (screen === "outdated") return item.pinned ? "pinned" : item.kind === "cask" ? "casks" : "formulae";
@@ -87,10 +90,12 @@ const brewCatalog = (() => {
   const s = Object.assign({screen:mode,section:mode,query:"",kind:"both",serial:0,instance:Date.now().toString(36) + Math.random().toString(36).slice(2),
     caches:{},read:null,queue:[],error:"",notice:"",detail:null,preview:null,origin:null,
     taskID:null,waiting:false,admitted:false,running:false,stopping:false,pendingTask:null,seen:[],output:"",truncated:false,
-    taskTitle:"",taskInput:null,taskResult:null,returnTo:null,catalogRefresh:false,report:"doctor",tap:"",adoptionFilter:"available",rawReturn:null},state || {});
-  // Existing pinned views and task return routes use the surviving selection page.
-  for (const field of ["screen","section"]) if (s[field] === "upgrade") s[field] = "outdated";
-  if (s.returnTo && s.returnTo.section === "upgrade") s.returnTo = Object.assign({},s.returnTo,{section:"outdated"});
+    taskTitle:"",taskInput:null,taskResult:null,returnTo:null,catalogRefresh:false,tap:"",adoptionFilter:"available",rawReturn:null},state || {});
+  // Existing pinned views and task return routes move to the page that took over.
+  const retired = {upgrade:"outdated",update:"outdated",doctor:"list"};
+  const moved = ["update","doctor"].includes(s.screen);
+  for (const field of ["screen","section"]) if (retired[s[field]]) s[field] = retired[s[field]];
+  if (s.returnTo && retired[s.returnTo.section]) s.returnTo = Object.assign({},s.returnTo,{section:retired[s.returnTo.section]});
   const reset = [], cacheMemo = {};
   let operation, upgradeError;
   const busy = () => s.waiting || s.running;
@@ -123,7 +128,7 @@ const brewCatalog = (() => {
   }
   function request(requests) {
     s.read = null; s.queue = requests; s.error = "";
-    for (const pending of requests) if (["details","preview","tap-details","report","raw","autoremove"].includes(pending.slot)) { s.caches[pending.slot] = null; delete cacheMemo[pending.slot]; }
+    for (const pending of requests) if (["details","preview","tap-details","raw","autoremove"].includes(pending.slot)) { s.caches[pending.slot] = null; delete cacheMemo[pending.slot]; }
     nextRead();
   }
   function refresh(section = s.section) {
@@ -137,16 +142,15 @@ const brewCatalog = (() => {
     else if (section === "services") request([read({operation:"services"},"catalog","services")]);
     else if (section === "tap") request([read({operation:"taps"},"catalog","taps")]);
     else if (section === "adopt") request([read({operation:"adoptionCandidates"},"catalog","adoption")]);
-    else if (section === "cleanup") request([read({operation:"previewAutoremove"},"autoremove","autoremove")]);
-    else if (section === "doctor") request([read({operation:"commandOutput",command:s.report},"report","report")]);
+    else if (section === "autoremove") request([read({operation:"previewAutoremove"},"autoremove","autoremove")]);
     else { s.read = null; s.queue = []; }
   }
   function navigate(section) {
     s.section = section; s.screen = section; s.origin = null; s.detail = null; s.preview = null;
     s.query = "";
     s.caches.search = null; delete cacheMemo.search;
-    s.kind = "both"; s.notice = ""; s.output = ""; s.truncated = false; s.report = "doctor";
-    reset.push("section","query-" + section,"kind","report");
+    s.kind = "both"; s.notice = ""; s.output = ""; s.truncated = false;
+    reset.push("section","query-" + section,"kind");
     s.error = "";
     if (["outdated","adopt","tap"].includes(section)) startTask({operation:"refreshCatalog"},t("Update Homebrew"));
     else refresh();
@@ -154,7 +158,7 @@ const brewCatalog = (() => {
   function finishCatalogRefresh(useLocal) {
     const route = s.returnTo || {section:s.section,query:s.query,kind:s.kind};
     s.catalogRefresh = false; s.taskID = null; s.taskResult = null;
-    reset.push("section","query-" + route.section,"kind","report");
+    reset.push("section","query-" + route.section,"kind");
     s.screen = route.section; s.section = route.section; s.query = route.query; s.kind = route.kind;
     s.caches = {}; Object.keys(cacheMemo).forEach(key => { delete cacheMemo[key]; });
     s.notice = useLocal ? t("Homebrew update did not complete. Showing local data.") : t("Homebrew updated.");
@@ -255,17 +259,14 @@ const brewCatalog = (() => {
     if (action === "upgrade" && (item.pinned || !item.outdated)) return;
     startTask({operation:action,kind:item.kind,name:item.name},taskTitle(action,item.name));
   }
+  function allows(action,item) {
+    if (["install","upgrade"].includes(action)) return model.primary(item) === action;
+    return !!item.isInstalled && (action === "uninstall" || action === (item.pinned ? "unpin" : "pin"));
+  }
   function actOnPackage(action,item) {
     if (action === "details") details(item);
-    else if (action === "activate") {
-      if ((s.section === "outdated") && item.pinned) packageTask("unpin",item);
-      else if ((s.section === "outdated") && !selected(item)) {
-        const selection = cached("selection");
-        save("selection",{included:[...(selection && selection.included || []),model.key(item)]});
-      }
-      else { const primary = model.primary(item); if (primary === "details") details(item); else packageTask(primary,item); }
-    } else if (action === "preview") previewPackage(item);
-    else if (["uninstall","pin","unpin"].includes(action) && item.isInstalled) packageTask(action,item);
+    else if (action === "preview") previewPackage(item);
+    else if (allows(action,item)) packageTask(action,item);
   }
   function previewPackage(item) {
     const action = model.primary(item);
@@ -332,6 +333,7 @@ const brewCatalog = (() => {
 
   const starting = !state || !Object.keys(state).length;
   if (starting || (e.type === "called" && !busy())) navigate(mode);
+  else if (moved) refresh();
   if (!busy() && e.type === "field_changed" && e.values) {
     if (e.field === "section" && model.sections.includes(e.values.section) && e.values.section !== s.section) navigate(e.values.section);
     else if (e.field === "query-" + s.section && typeof e.values[e.field] === "string") {
@@ -343,13 +345,12 @@ const brewCatalog = (() => {
         else { s.read = null; s.queue = []; s.error = query && query.length >= 2 ? t("Enter 2–64 characters: letters, numbers, +, _, ., @ or -.") : ""; }
       }
     } else if (e.field === "kind" && ["both","formula","cask"].includes(e.values.kind)) { s.kind = e.values.kind; reset.push(collectionID()); }
-    else if (e.field === "report" && ["doctor","config","version"].includes(e.values.report)) { s.report = e.values.report; refresh("doctor"); }
     else if (e.field === "tap-name" && typeof e.values["tap-name"] === "string") s.tap = e.values["tap-name"].trim().slice(0,129);
     else if (e.field === "adoption-filter" && ["available","ignored"].includes(e.values["adoption-filter"])) { s.adoptionFilter = e.values["adoption-filter"]; reset.push(collectionID()); }
   }
   if (e.type === "source_delivered" && s.read && e.source === s.read.id) {
     const pending = s.read; s.read = null;
-    if (e.failure) { s.error = t(e.failure.message || "Homebrew data could not be loaded. Refresh or update Homebrew."); s.queue = []; }
+    if (e.failure) { s.error = t(e.failure.message || "Homebrew data could not be loaded. Refresh to retry."); s.queue = []; }
     else {
       const result = e.result || {};
       if (save(pending.slot,result)) {
@@ -426,8 +427,8 @@ const brewCatalog = (() => {
       if (item) { s.origin = {section:"tap",screen:"tap-details",tap:s.detail.tap,query:s.query,kind:s.kind}; actOnPackage(e.action,item); }
     } else if (s.screen === "adopt") {
       const match = adoptionRows().find(item => e.item && item.id === e.item.id);
-      if (match && (e.action === "ignore" || e.action === "restore" || e.action === "activate" && match.ignored)) ignoreApp(match.identity,e.action === "ignore");
-      else if (match && e.action === "activate" && match.confidence !== "cannot") {
+      if (match && (e.action === "ignore" || e.action === "restore")) ignoreApp(match.identity,e.action === "ignore");
+      else if (match && e.action === "activate" && !match.ignored && match.confidence !== "cannot") {
         s.origin = {section:s.section,query:s.query,kind:s.kind}; s.screen = "preview";
         s.preview = {title:t("Preview Adopting {name}",{name:match.name}),adoption:match.name};
         request([read({operation:"adoptionPreview",target:match.target,name:match.cask},"preview","preview")]);
@@ -451,9 +452,8 @@ const brewCatalog = (() => {
       } else if (e.action === "local-catalog" && s.screen === "task" && s.catalogRefresh) finishCatalogRefresh(true);
       else if (e.action === "refresh") refresh();
       else if (e.action === "cancel-read") { s.read = null; s.queue = []; s.notice = t("Cancelled. Refresh to retry."); }
-      else if (e.action === "update-catalog" && s.screen === "update") startTask({operation:"update"},t("Update Homebrew"));
-      else if (e.action === "cleanup" && s.screen === "cleanup") startTask({operation:"cleanup",days:120},t("Clean Old Downloads"));
-      else if (e.action === "autoremove" && s.screen === "cleanup" && !s.read && autoremoveReady(cached("autoremove"))) startTask({operation:"autoremove"},t("Remove Unused Dependencies"));
+      else if (e.action === "cleanup" && s.screen === "cleanup") startTask({operation:"cleanup",days:120},t("Clean Up Homebrew"));
+      else if (e.action === "autoremove" && s.screen === "autoremove" && !s.read && autoremoveReady(cached("autoremove"))) startTask({operation:"autoremove"},t("Remove Unused Dependencies"));
       else if (upgradeAction && s.screen === "outdated") {
         const [,all,kind] = upgradeAction;
         const names = currentPackages().items.filter(item => item.kind === kind && (all ? !item.pinned : selected(item))).map(item => item.name);
@@ -463,7 +463,7 @@ const brewCatalog = (() => {
       else if (["preview-formula","preview-cask"].includes(e.action) && (s.screen === "outdated")) previewSelection(e.action === "preview-cask" ? "cask" : "formula");
       else if (e.action === "add-tap" && s.screen === "tap" && model.tapValid(s.tap)) startTask({operation:"tap",tap:s.tap},taskTitle("tap",s.tap));
       else if (s.screen === "details" && ["install","upgrade","uninstall","pin","unpin"].includes(e.action)) {
-        const item = detailItem(); if (item && model.actions(item).includes(e.action) || item && model.primary(item) === e.action) packageTask(e.action,item);
+        const item = detailItem(); if (item && allows(e.action,item)) packageTask(e.action,item);
       } else if (s.screen === "details" && e.action === "preview") { const item = detailItem(); if (item) previewPackage(item); }
       else if (e.action === "confirm-preview" && s.screen === "preview") {
         const result = cached("preview");
@@ -529,8 +529,19 @@ const brewCatalog = (() => {
     clipped = clipped || raw.length > 16000;
     return c.text({id,text:raw.slice(-16000),title,format:"output"});
   }
+  function act(id,title,symbol,more) { return c.itemAction(Object.assign({id,title,icon:{symbol}},more)); }
+  // A double-click or Return shows the package; what changes it is named.
+  function packageActions(screen) {
+    const actions = [act("details",t("Show Details"),"info.circle",{default:true})];
+    const installed = ["list","outdated"].includes(screen);
+    if (!installed) actions.push(act("install",t("Install"),"square.and.arrow.down"));
+    actions.push(act("upgrade",t("Upgrade"),"arrow.up.circle"),act("preview",t("Preview Changes"),"eye"));
+    if (installed) actions.push(act("pin",t("Pin"),"pin"),act("unpin",t("Unpin"),"pin.slash"));
+    actions.push(screen === "outdated" ? c.itemAction({id:"include",title:t("Include in Upgrade"),toggle:"included"}) : act("uninstall",t("Uninstall"),"trash"));
+    return actions;
+  }
   const content = [], sources = [];
-  if (!busy() && !["task","details","preview","tap-details","raw"].includes(s.screen)) content.push(c.row({id:"navigation",content:[c.choiceField({id:"section",title:"Homebrew",choices:model.sections,choiceTitles:model.titles,value:s.section}),buttons("refresh-controls",[["refresh",t("Refresh")]].concat(["list","outdated","services","tap"].includes(s.screen) || s.screen === "search" && model.queryValid(s.query.trim().toLowerCase()) ? [["raw-output",t("Raw Output")]] : []))]}));
+  if (!busy() && !["task","details","preview","tap-details","raw"].includes(s.screen)) content.push(c.row({id:"navigation",content:[c.choiceField({id:"section",title:"Homebrew",choices:model.sections,choiceTitles:model.titles,value:s.section}),...(s.screen === "cleanup" ? [] : [buttons("refresh-controls",[["refresh",t("Refresh")]].concat(["list","outdated","services","tap"].includes(s.screen) || s.screen === "search" && model.queryValid(s.query.trim().toLowerCase()) ? [["raw-output",t("Raw Output")]] : []))])]}));
   if (["details","preview","tap-details","raw"].includes(s.screen)) content.push(buttons("back-controls",[["back",t("Back")]]));
   if (s.notice) content.push(c.text({id:"notice",text:model.text(s.notice),style:{color:"secondary"}}));
   if (s.read) content.push(c.text({id:"loading",text:s.read.purpose === "autoremove" ? t("Checking unused dependencies…") : t("Loading…"),style:{color:"secondary"}}));
@@ -547,12 +558,10 @@ const brewCatalog = (() => {
       limited = !!(catalog.data && catalog.data.truncated);
       groups = model.grouped(items,item => model.group(item,s.screen)).map(group => Object.assign(group,{items:group.items.map(item => {
         const versions = item.installed_version && item.version && item.outdated ? item.installed_version + " → " + item.version : item.installed_version || item.version || "";
-        const primary = model.primary(item);
-        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:subtitle([item.title && item.title !== item.name ? item.name : "",versions,item.pinned ? t("Pinned") : s.screen === "search" && item.isInstalled ? t("Installed") : ""],item.description),icon:model.packageIcon(item),actions:(s.screen === "outdated") ? ["activate","details",item.pinned ? "unpin" : "pin"].concat(item.pinned ? [] : ["include"]).concat(primary === "upgrade" ? ["preview"] : []) : model.actions(item),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
+        return {id:model.id(model.key(item)),title:item.title || item.name,subtitle:subtitle([item.title && item.title !== item.name ? item.name : "",versions,item.pinned ? t("Pinned") : s.screen === "search" && item.isInstalled ? t("Installed") : ""],item.description),icon:model.packageIcon(item),actions:model.actions(item,s.screen),marks:(s.screen === "outdated") && selected(item) ? ["included"] : []};
       })}));
-      actions = [c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"details",title:t("Show Details")})];
+      actions = packageActions(s.screen);
       if ((s.screen === "outdated")) {
-        actions.push(c.itemAction({id:"include",title:t("Include in Upgrade"),toggle:"included"}));
         const allButtons = [], selectedButtons = [];
         for (const kind of ["formula","cask"]) {
           const eligible = catalog.items.filter(item => item.kind === kind && !item.pinned);
@@ -562,26 +571,26 @@ const brewCatalog = (() => {
         }
         content.push(buttons("selection-controls",[...allButtons,...selectedButtons,["select-all",t("Select All")],["select-none",t("Deselect All")]]));
         content.push(c.text({id:"selection-help",text:t("Upgrade All includes all loaded unpinned packages, even when filtered. Each Task upgrades up to {count} packages.",{count:upgradeLimit}),style:{color:"secondary",fontSize:11}}));
-      } else actions.push(c.itemAction({id:"uninstall",title:t("Uninstall")}));
-      actions.push(c.itemAction({id:"pin",title:t("Pin")}),c.itemAction({id:"unpin",title:t("Unpin")}),c.itemAction({id:"preview",title:t("Preview Changes")}));
+      }
       empty = s.read ? t("Loading packages…") : s.screen === "search" && query.length < 2 ? t("Type at least two characters to search.") : !catalog.data ? t("Package data is unavailable. Refresh to retry.") : (s.screen === "outdated") ? t("No outdated packages.") : t("No matching packages.");
     } else if (s.screen === "services") {
       const data = cached("services"); limited = !!(data && data.truncated);
       const services = (data && data.services || []).filter(item => item.name.toLowerCase().includes(query));
       groups = model.grouped(services,item => ["started","scheduled"].includes(item.status) ? "running" : "stopped").map(group => Object.assign(group,{items:group.items.map(item => ({id:model.id(item.name),title:item.name,subtitle:item.user_owned === true ? serviceStatus(item.status) : t("{status}, managed outside your user account",{status:serviceStatus(item.status)}),actions:item.user_owned === true ? ["activate","restart"] : [],icon:{symbol:"server.rack"}}))}));
-      actions = [c.itemAction({id:"activate",title:t("Start / Stop Service"),default:true}),c.itemAction({id:"restart",title:t("Restart Service")})];
+      actions = [act("activate",t("Start / Stop Service"),"playpause",{default:true}),act("restart",t("Restart Service"),"arrow.clockwise")];
       empty = s.read ? t("Loading services…") : data ? t("No Homebrew services found.") : t("Services are unavailable. Refresh to retry.");
     } else if (s.screen === "tap") {
       const data = cached("taps"); limited = !!(data && data.truncated);
-      groups = [{id:"taps",title:t("Taps"),items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:t("{trust}, formulae: {formulae}, casks: {casks}",{trust:item.official ? t("Official") : item.trusted ? t("Trusted") : t("Not trusted"),formulae:item.formula_count,casks:item.cask_count}),actions:item.official ? ["activate"] : ["activate","remove",item.trusted ? "untrust" : "trust"],icon:{symbol:"externaldrive"}}))}];
-      actions = [c.itemAction({id:"activate",title:t("Browse Tap"),default:true}),c.itemAction({id:"remove",title:t("Remove Tap")}),c.itemAction({id:"trust",title:t("Trust Tap")}),c.itemAction({id:"untrust",title:t("Untrust Tap")})];
+      groups = [{id:"taps",title:t("Taps"),items:(data && data.taps || []).filter(item => item.name.toLowerCase().includes(query)).map(item => ({id:model.id(item.name),title:item.name,subtitle:t("{trust}, formulae: {formulae}, casks: {casks}",{trust:item.official ? t("Official") : item.trusted ? t("Trusted") : t("Not trusted"),formulae:item.formula_count,casks:item.cask_count}),actions:item.official ? ["activate"] : ["activate",item.trusted ? "untrust" : "trust","remove"],icon:{symbol:"externaldrive"}}))}];
+      actions = [act("activate",t("Browse Tap"),"list.bullet",{default:true}),act("trust",t("Trust Tap"),"checkmark.shield"),act("untrust",t("Untrust Tap"),"xmark.shield"),act("remove",t("Remove Tap"),"trash")];
       content.push(c.row({id:"tap-controls",content:[c.textField({id:"tap-name",title:t("Add Tap"),placeholder:t("owner/repository"),value:s.tap}),...(model.tapValid(s.tap) ? [buttons("add-tap-controls",[["add-tap",t("Add Tap")]])] : [])]}));
       empty = s.read ? t("Loading taps…") : data ? t("No matching taps.") : t("Taps are unavailable. Refresh to retry.");
     } else if (s.screen === "adopt") {
       const data = cached("adoption"); limited = !!(data && data.truncated);
       content.push(c.choiceField({id:"adoption-filter",title:t("Apps"),choices:["available","ignored"],choiceTitles:[t("Available"),t("Ignored")],value:s.adoptionFilter}));
-      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => item.confidence).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:subtitle([item.cask,item.version],item.reason),actions:item.ignored ? ["activate","restore"] : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
-      actions = [c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"ignore",title:t("Ignore App")}),c.itemAction({id:"restore",title:t("Restore App")})];
+      groups = model.grouped(adoptionRows().filter(item => item.ignored === (s.adoptionFilter === "ignored") && (item.name + " " + item.cask).toLowerCase().includes(query)),item => item.confidence).map(group => Object.assign(group,{items:group.items.map(item => ({id:item.id,title:item.name,subtitle:subtitle([item.cask,item.version],item.reason),actions:item.ignored ? undefined : item.confidence === "cannot" ? ["ignore"] : ["activate","ignore"],icon:model.appIcon(item.bundle_id,"app.badge")}))}));
+      actions = s.adoptionFilter === "ignored" ? [act("restore",t("Restore App"),"arrow.uturn.backward",{default:true})]
+        : [act("activate",t("Preview Changes"),"eye",{default:true}),act("ignore",t("Ignore App"),"eye.slash")];
       empty = s.read ? t("Finding existing Apps…") : data ? t("No matching adoptable Apps.") : t("App discovery is unavailable. Refresh to retry.");
     }
     const rows = groups.flatMap(group => group.items), start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(rows.length,e.start || 0)) : 0;
@@ -609,8 +618,8 @@ const brewCatalog = (() => {
       const items = model.packages({operation:"search",packages:tap.packages || []},cached("inventory"));
       const start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(items.length,e.start || 0)) : 0;
       const count = e.type === "load_range" ? Math.max(1,Math.min(600,e.count || 80)) : 80;
-      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,subtitle:item.isInstalled ? t("Installed") : undefined,actions:model.actions(item),icon:model.packageIcon(item)}));
-      content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),emptyText:t("This tap has no listed packages."),actions:[c.itemAction({id:"activate",title:t("Open"),default:true}),c.itemAction({id:"details",title:t("Show Details")}),c.itemAction({id:"uninstall",title:t("Uninstall")}),c.itemAction({id:"pin",title:t("Pin")}),c.itemAction({id:"unpin",title:t("Unpin")}),c.itemAction({id:"preview",title:t("Preview Changes")})]}));
+      const rows = items.map(item => ({id:model.id(model.key(item)),title:item.name,subtitle:item.isInstalled ? t("Installed") : undefined,actions:model.actions(item,s.screen),icon:model.packageIcon(item)}));
+      content.push(c.list({id:collectionID(),rows:10,total:rows.length,start,items:windowItems(rows,start,count),emptyText:t("This tap has no listed packages."),actions:packageActions(s.screen)}));
       if (tap.truncated) content.push(c.text({id:"partial-tap",text:t("The tap package listing is partial.")}));
     }
   } else if (s.screen === "preview") {
@@ -635,29 +644,20 @@ const brewCatalog = (() => {
       content.push(c.text({id:"raw-status",text:t("Exit status {status}",{status:result.exit_status}),style:{color:"secondary"}}));
       if (result.output_truncated) content.push(c.text({id:"raw-partial",text:t("Homebrew output exceeded the size limit and was truncated.")}));
     }
-  } else if (s.screen === "doctor") {
-    content.push(c.choiceField({id:"report",title:t("Report"),choices:["doctor","config","version"],choiceTitles:[t("Doctor"),t("Config"),t("Version")],value:s.report}));
-    const result = cached("report");
-    if (result) { content.push(literal("report-output",result.output || t("No output."),t("Homebrew Output"))); if (result.exit_status !== 0) content.push(c.text({id:"report-status",text:t("Exit status {status}",{status:result.exit_status})})); }
-  } else if (s.screen === "update") {
-    content.push(c.text({id:"update-title",text:t("Update Homebrew"),style:{fontSize:20,fontWeight:"semibold"}}));
-    content.push(c.text({id:"update-help",text:t("Fetch the latest Homebrew, formula, cask and tap definitions. Installed packages are upgraded separately.")}));
-    content.push(buttons("update-actions",[["update-catalog",t("Update")]]));
   } else if (s.screen === "cleanup") {
-    content.push(c.text({id:"cleanup-title",text:t("Clean Up Homebrew"),style:{fontSize:20,fontWeight:"semibold"}}));
-    content.push(c.text({id:"cleanup-help",text:t("Remove cached downloads older than 120 days, or review unused dependencies for removal.")}));
-    content.push(buttons("cleanup-actions",[["cleanup",t("Clean Old Downloads")]]));
-    if (!s.read) {
-      const result = cached("autoremove");
-      const empty = result && result.available === true && result.succeeded === true && result.complete === true &&
-        result.no_op === true && Array.isArray(result.packages) && result.packages.length === 0;
-      const ready = autoremoveReady(result);
-      const status = empty ? t("No unused dependencies to remove.") : ready ?
-        result.packages.length === 1 ? t("1 unused dependency can be removed.") : t("{count} unused dependencies can be removed.",{count:result.packages.length}) :
-        t("Unused dependencies could not be checked. Refresh to retry.");
-      content.push(c.text({id:"cleanup-status",text:status,style:{color:"secondary"}}));
-      if (ready) content.push(buttons("autoremove-actions",[["autoremove",t("Remove Unused Dependencies")]]));
-    }
+    content.push(c.text({id:"cleanup-help",text:t("Removes old versions of installed packages and downloads older than 120 days.")}));
+    content.push(buttons("cleanup-actions",[["cleanup",t("Clean Up")]]));
+  } else if (s.screen === "autoremove" && !s.read) {
+    const result = cached("autoremove"), ready = autoremoveReady(result);
+    const checked = result && result.available === true && result.succeeded === true && result.complete === true && Array.isArray(result.packages);
+    if (ready) {
+      const rows = result.packages.map(item => ({id:model.id(model.key(item)),title:item.name,icon:model.packageIcon(item),actions:[]}));
+      const start = e.type === "load_range" && e.collection === collectionID() ? Math.max(0,Math.min(rows.length,e.start || 0)) : 0;
+      const count = e.type === "load_range" ? Math.max(1,Math.min(600,e.count || 80)) : 80;
+      content.push(c.text({id:"autoremove-status",text:rows.length === 1 ? t("1 dependency is no longer used by any installed package.") : t("{count} dependencies are no longer used by any installed package.",{count:rows.length})}));
+      content.push(buttons("autoremove-actions",[["autoremove",t("Remove Unused Dependencies")]]));
+      content.push(c.list({id:collectionID(),rows:Math.min(10,rows.length),total:rows.length,start,items:windowItems(rows,start,count),emptyText:t("No unused dependencies.")}));
+    } else content.push(c.text({id:"autoremove-status",text:checked && result.no_op === true && !result.packages.length ? t("No unused dependencies.") : t("Unused dependencies could not be checked. Refresh to retry."),style:{color:"secondary"}}));
   }
   if (upgradeError || s.error) content.push(c.text({id:"error",text:model.text(upgradeError || s.error),style:{color:"red"}}));
   if (clipped) content.push(c.text({id:"display-limit",text:t("Showing the latest output; earlier text exceeded the display limit."),style:{color:"secondary"}}));

@@ -12,10 +12,6 @@
     "outdated"
   ],
   [
-    "brew.update",
-    "update"
-  ],
-  [
     "brew.adopt",
     "adopt"
   ],
@@ -28,11 +24,11 @@
     "tap"
   ],
   [
-    "brew.doctor",
-    "doctor"
-  ],
-  [
     "brew.cleanup",
     "cleanup"
+  ],
+  [
+    "brew.autoremove",
+    "autoremove"
   ]
 ]

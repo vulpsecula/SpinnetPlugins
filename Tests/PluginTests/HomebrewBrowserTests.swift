@@ -74,10 +74,10 @@ final class HomebrewBrowserTests: XCTestCase {
         return try render(event: .sourceDelivered(page: "homebrew-task", source: "brew-activities", sequence: 1, result: .array([task]), failure: nil), state: admitted.state)
     }
 
-    func testNineEntrypointsRefreshCatalogBeforeRelatedReads() throws {
+    func testEightEntrypointsRefreshCatalogBeforeRelatedReads() throws {
         let manifest = try plugin().manifest
-        XCTAssertEqual(manifest.version, "2.6.1"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
-        XCTAssertEqual(manifest.commands.count, 9)
+        XCTAssertEqual(manifest.version, "2.7.0"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
+        XCTAssertEqual(manifest.commands.map(\.title), ["List", "Search", "Outdated", "Adopt", "Services", "Tap", "Cleanup", "Autoremove"])
         XCTAssertNil(manifest.scope(for: .controlExternalApp))
         for command in manifest.commands {
             let answer = try render(command.id.rawValue)
@@ -89,19 +89,20 @@ final class HomebrewBrowserTests: XCTestCase {
                 continue
             }
             XCTAssertNil(answer.operation)
-            if command.id.rawValue == "brew.update" {
+            if command.id.rawValue == "brew.cleanup" {
                 XCTAssertTrue(answer.page?.sources.isEmpty == true)
+                XCTAssertNil(answer.page?.component("refresh-controls"), "Cleanup has nothing to refresh")
             } else {
                 XCTAssertEqual(try source(answer).perform, "tools.read")
             }
         }
-        for retired in ["brew.upgrade", "brew.open", "brew.vulnerabilities", "brew.services-menu", "brew.clear-cache", "brew.autoremove", "brew.install", "brew.uninstall", "brew.info", "brew.config", "brew.version", "brew.untap"] {
+        for retired in ["brew.upgrade", "brew.update", "brew.doctor", "brew.open", "brew.vulnerabilities", "brew.services-menu", "brew.clear-cache", "brew.install", "brew.uninstall", "brew.info", "brew.config", "brew.version", "brew.untap"] {
             let target = try XCTUnwrap(manifest.migrations.renamedCommands[CommandID(retired)])
             XCTAssertTrue(manifest.commands.contains { $0.id == target })
         }
     }
-    func testCleanupChecksUnusedDependenciesBeforeOfferingRemoval() throws {
-        let opened = try open("brew.cleanup")
+    func testAutoremoveListsUnusedDependenciesBeforeOfferingRemoval() throws {
+        let opened = try open("brew.autoremove")
         XCTAssertEqual(try source(opened).input.value(atPointer: "/operation"), .string("previewAutoremove"))
         let request = try HomebrewReadInput(source(opened).input)
         let scope = try XCTUnwrap(plugin().manifest.scope(for: .readReviewedTools))
@@ -114,11 +115,14 @@ final class HomebrewBrowserTests: XCTestCase {
             let ready = try deliver(opened, preview)
             XCTAssertNil(ready.operation, "Read completion must never queue a mutation")
             if count == 0 {
-                XCTAssertEqual(try text(ready, "cleanup-status"), "No unused dependencies to remove.")
+                XCTAssertEqual(try text(ready, "autoremove-status"), "No unused dependencies.")
+                XCTAssertNil(ready.page?.collection)
                 XCTAssertNil(ready.page?.component("autoremove-actions"))
                 XCTAssertNil(try press(ready, "autoremove").operation)
             } else {
                 XCTAssertNotNil(ready.page?.component("autoremove-actions"))
+                XCTAssertEqual(ready.page?.collection?.items.map(\.title), ["unused-0", "unused-1"], "Every package the button removes is named first")
+                XCTAssertEqual(ready.page?.collection?.rows, 2, "A short list leaves no empty rows under it")
                 XCTAssertEqual(try press(ready, "autoremove").operation?.input.value(atPointer: "/operation"), .string("autoremove"))
                 let refreshing = try press(ready, "refresh")
                 XCTAssertNil(refreshing.page?.component("autoremove-actions"))
@@ -126,7 +130,7 @@ final class HomebrewBrowserTests: XCTestCase {
             }
         }
         let failed = try deliver(opened, .object(["available": .bool(true), "succeeded": .bool(false), "complete": .bool(false), "packages": .array([])]))
-        XCTAssertNotEqual(try text(failed, "cleanup-status"), "No unused dependencies to remove.")
+        XCTAssertNotEqual(try text(failed, "autoremove-status"), "No unused dependencies.")
         XCTAssertNil(failed.page?.component("autoremove-actions"))
         XCTAssertNil(try press(failed, "autoremove").operation)
     }
@@ -145,10 +149,10 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertEqual(filtered.page?.collection?.total, 1)
         XCTAssertNil(filtered.operation); XCTAssertTrue(filtered.page?.sources.isEmpty == true)
     }
-    func testCurrentInstalledPrimaryOpensDetailsAndBackPreservesFilter() throws {
+    func testADoubleClickShowsDetailsAndBackPreservesFilter() throws {
         let listed = try loaded(packages: [package("wget", "formula", ["installed_version": .string("1")])])
         let filtered = try field(listed, "query-list", "wget")
-        let detail = try row(filtered, named: "wget")
+        let detail = try row(filtered, named: "wget", action: "details")
         XCTAssertEqual(detail.page?.id, "homebrew-details"); XCTAssertNil(detail.operation)
         XCTAssertEqual(try source(detail).input.value(atPointer: "/names"), .array([.string("wget")]))
         let ready = try deliver(detail, data("info", [package("wget", "formula", ["installed_version": .string("1"), "version": .string("1"), "description": .string("A **literal** description")])]))
@@ -190,18 +194,19 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertEqual(found.page?.collection?.items.first?.icon,
                        .app(bundleIdentifier: "org.mozilla.firefox", fallbackSymbol: "app"))
     }
-    func testSearchOnTypingMergesInstalledStateAndUninstalledPrimaryStartsConfirmedInstall() throws {
+    func testSearchOnTypingMergesInstalledStateAndInstallAndUpgradeStartTasks() throws {
         let opened = try open("brew.search")
         let inventory = try deliver(opened, data("installed", [package("old", "formula", ["installed_version": .string("1"), "outdated": .bool(true)])]))
         let search = try field(inventory, "query-search", "fire")
         XCTAssertEqual(try source(search).input.value(atPointer: "/query"), .string("fire"))
         let found = try deliver(search, data("search", [package("firefox", "cask"), package("old")]))
         XCTAssertNil(found.page?.collection?.items.first?.accessory)
-        let install = try row(found, named: "firefox")
+        let install = try row(found, named: "firefox", action: "install")
         XCTAssertEqual(install.operation?.perform, "tools.startTask")
         XCTAssertEqual(install.operation?.input, .object(["tool": .string("homebrew"), "operation": .string("install"), "kind": .string("cask"), "name": .string("firefox")]))
         XCTAssertEqual(install.page?.id, "homebrew-task")
-        let upgrade = try row(found, named: "old")
+        XCTAssertNil(try row(found, named: "old", action: "install").operation, "Installed already")
+        let upgrade = try row(found, named: "old", action: "upgrade")
         XCTAssertEqual(upgrade.operation?.input.value(atPointer: "/operation"), .string("upgrade"))
     }
     func testSearchCancellationRejectsLateQueryResultsAndNeverUsesFlagsOrShellText() throws {
@@ -380,7 +385,7 @@ final class HomebrewBrowserTests: XCTestCase {
         let listed = try loaded("brew.outdated", packages: [package("wget")])
         let old: JSONValue = .object(["id": .string("old"), "kind": .string("task"), "tool": .string("homebrew"), "status": .string("ended")])
         let selected = try row(listed, named: "wget", action: "include")
-        let run = try row(selected, named: "wget", activities: [old])
+        let run = try row(selected, named: "wget", action: "upgrade", activities: [old])
         let admitted = try self.render(event: .operationFinished(id: "brew-task", perform: "tools.startTask", outcome: .succeeded), state: run.state)
         let raw = "==> Downloading\n[#####     ] 50%\n**literal** [url](https://example.com)"
         let task: JSONValue = .object(["id": .string("activity_0123456789abcdef0123456789abcdef"), "kind": .string("task"), "tool": .string("homebrew"), "status": .string("running"), "output": .string(raw)])
@@ -396,8 +401,8 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertTrue(try text(finished,"task-output").hasSuffix("Done"))
     }
     func testDeclinedTaskDoesNotAttachToUnrelatedTaskOrRetry() throws {
-        let opened = try open("brew.update")
-        let run = try press(opened, "update-catalog")
+        let opened = try open("brew.cleanup")
+        let run = try press(opened, "cleanup")
         let declined = try self.render(event: .operationFinished(id: "brew-task", perform: "tools.startTask", outcome: .declined), state: run.state)
         XCTAssertNil(declined.operation); XCTAssertTrue(declined.page?.sources.isEmpty == true)
         let unrelated: JSONValue = .object(["id": .string("other"), "kind": .string("task"), "tool": .string("homebrew"), "status": .string("running"), "output": .string("unrelated")])
@@ -411,6 +416,7 @@ final class HomebrewBrowserTests: XCTestCase {
             .object(["name": .string("postgresql"), "status": .string("none"), "user_owned": .bool(true)])])])
         let listed = try deliver(opened,result)
         XCTAssertEqual(Set(listed.page?.collection?.sections.compactMap(\.title) ?? []), ["Running", "Stopped"])
+        XCTAssertEqual(try menu(listed, of: "redis"), ["Start / Stop Service", "Restart Service"])
         XCTAssertEqual(try row(listed,named:"redis").operation?.input.value(atPointer:"/operation"), .string("serviceStop"))
         XCTAssertEqual(try row(listed,named:"postgresql").operation?.input.value(atPointer:"/operation"), .string("serviceStart"))
         XCTAssertEqual(try row(listed,named:"redis",action:"restart").operation?.input.value(atPointer:"/operation"), .string("serviceRestart"))
@@ -423,6 +429,7 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertNil(browse.operation); XCTAssertEqual(try source(browse).input.value(atPointer:"/tap"), .string("user/repo"))
         let trust = try row(listed,named:"user/repo",action:"trust")
         XCTAssertEqual(trust.operation?.input.value(atPointer:"/operation"), .string("trust"))
+        XCTAssertEqual(try menu(listed, of: "user/repo"), ["Browse Tap", "Trust Tap", "Remove Tap"])
         let remove = try row(listed,named:"user/repo",action:"remove")
         XCTAssertEqual(remove.operation?.input.value(atPointer:"/operation"), .string("untap"))
         let filled = try field(listed,"tap-name","new/repo")
@@ -434,6 +441,7 @@ final class HomebrewBrowserTests: XCTestCase {
         let listed = try deliver(opened,.object(["operation": .string("adoptionCandidates"), "applications": .array([app])]))
         XCTAssertEqual(listed.page?.collection?.items.first?.icon,
                        .app(bundleIdentifier: "org.mozilla.firefox", fallbackSymbol: "app.badge"))
+        XCTAssertEqual(try menu(listed, of: "Firefox"), ["Preview Changes", "Ignore App"])
         let preview = try row(listed,named:"Firefox")
         XCTAssertNil(preview.operation); XCTAssertEqual(try source(preview).input.value(atPointer:"/target"), .string("app_candidate"))
         let ready = try deliver(preview,.object(["succeeded": .bool(true), "target": .string("adoption_reviewed"), "name": .string("firefox"), "stdout": .string("Native preview")]))
@@ -472,8 +480,8 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertNil(failed.operation)
     }
     func testLargeUnicodeTaskOutputStaysInsideStateBudgetAndDisclosesTail() throws {
-        let opened = try open("brew.update")
-        let started = try press(opened,"update-catalog")
+        let opened = try open("brew.cleanup")
+        let started = try press(opened,"cleanup")
         let admitted = try render(event:.operationFinished(id:"brew-task",perform:"tools.startTask",outcome:.succeeded),state:started.state)
         let task: JSONValue = .object(["id":.string("task"),"kind":.string("task"),"tool":.string("homebrew"),"status":.string("running"),"output":.string(String(repeating:"下载🙂\n",count:10000))])
         let stream = try render(event:.sourceDelivered(page:"homebrew-task",source:"brew-activities",sequence:1,result:.array([task]),failure:nil),state:admitted.state)
@@ -513,7 +521,8 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertEqual(reopened.page?.collection?.total,0)
         let showIgnored = try field(reopened,"adoption-filter","ignored")
         XCTAssertEqual(showIgnored.page?.collection?.total,1)
-        let restored = try row(showIgnored,named:"Example")
+        XCTAssertEqual(try menu(showIgnored, of: "Example"), ["Restore App"])
+        let restored = try row(showIgnored,named:"Example",action:"restore")
         XCTAssertNil(restored.operation)
         XCTAssertEqual(restored.page?.collection?.total,0)
         let available = try field(restored,"adoption-filter","available")
@@ -540,7 +549,8 @@ final class HomebrewBrowserTests: XCTestCase {
         let inventory = try deliver(opened,.object(["operation":.string("installed"),"packages":.array([]),"truncated":.bool(true)]))
         let searching = try field(inventory,"query-search","fire")
         let found = try deliver(searching,data("search",[package("firefox","cask")]))
-        let openedPackage = try row(found,named:"firefox")
+        XCTAssertEqual(try menu(found, of: "firefox"), ["Show Details"], "Not offered as new, for all it knows")
+        let openedPackage = try row(found,named:"firefox",action:"details")
         XCTAssertNil(openedPackage.operation)
         XCTAssertEqual(try source(openedPackage).input.value(atPointer:"/operation"),.string("info"))
     }
@@ -563,16 +573,34 @@ final class HomebrewBrowserTests: XCTestCase {
         let reinstall = try press(removedElsewhere,"install")
         XCTAssertEqual(reinstall.operation?.input.value(atPointer:"/operation"),.string("install"))
     }
-    func testUnselectedUpgradePrimarySelectsBeforeAnotherGestureCanUpgrade() throws {
-        let listed = try loaded("brew.outdated", packages: [package("wget"), package("pinned", "formula", ["pinned": .bool(true)])])
-        XCTAssertNil(listed.page?.collection?.items.first(where: { $0.title == "wget" })?.accessory)
-        let selected = try row(listed, named: "wget")
-        XCTAssertNil(selected.operation)
-        XCTAssertEqual(selected.page?.collection?.items.first(where: { $0.title == "wget" })?.marks, ["included"])
-        XCTAssertEqual(try row(selected, named: "wget").operation?.input.value(atPointer: "/operation"), .string("upgrade"))
-        XCTAssertNil(listed.page?.collection?.items.first(where: { $0.title == "pinned" })?.accessory)
-        XCTAssertTrue(listed.page?.collection?.items.first(where: { $0.title == "pinned" })?.subtitle?.contains("Pinned") == true)
-        XCTAssertEqual(try row(listed, named: "pinned").operation?.input.value(atPointer: "/operation"), .string("unpin"))
+    /// Each menu names what it does to that item, with an icon, and what
+    /// removes something comes last. A double-click only shows the item.
+    func testMenusNameWhatTheyDoWithAnIconEach() throws {
+        let installed: [String: JSONValue] = ["installed_version": .string("1")]
+        let packages = [package("wget", "formula", installed), package("old", "formula", installed.merging(["outdated": .bool(true)]) { $1 }),
+                        package("kept", "formula", installed.merging(["outdated": .bool(true), "pinned": .bool(true)]) { $1 })]
+        let list = try loaded(packages: packages)
+        XCTAssertEqual(try menu(list, of: "wget"), ["Show Details", "Pin", "Uninstall"])
+        XCTAssertEqual(try menu(list, of: "old"), ["Show Details", "Upgrade", "Preview Changes", "Pin", "Uninstall"])
+        XCTAssertEqual(try menu(list, of: "kept"), ["Show Details", "Unpin", "Uninstall"])
+        let outdated = try loaded("brew.outdated", packages: Array(packages.dropFirst()))
+        XCTAssertEqual(try menu(outdated, of: "old"), ["Show Details", "Upgrade", "Preview Changes", "Pin", "Include in Upgrade"])
+        XCTAssertEqual(try menu(outdated, of: "kept"), ["Show Details", "Unpin"])
+        XCTAssertEqual(try row(outdated, named: "old", action: "upgrade").operation?.input.value(atPointer: "/operation"), .string("upgrade"))
+        XCTAssertEqual(try row(outdated, named: "kept", action: "unpin").operation?.input.value(atPointer: "/operation"), .string("unpin"))
+        XCTAssertNil(try row(outdated, named: "kept", action: "upgrade").operation, "Pinned")
+        let found = try deliver(field(deliver(open("brew.search"), data("installed", [packages[0]])), "query-search", "ge"),
+                                data("search", [package("wget"), package("gettext")]))
+        XCTAssertEqual(try menu(found, of: "gettext"), ["Show Details", "Install", "Preview Changes"])
+        XCTAssertEqual(try menu(found, of: "wget"), ["Show Details", "Uninstall"])
+        for page in [list, outdated, found] { XCTAssertEqual(page.page?.collection?.defaultAction?.id, "details") }
+    }
+    /// The titles in an item's menu, each with an icon unless it is a toggle.
+    private func menu(_ answer: PluginScriptAnswer, of title: String) throws -> [String] {
+        let list = try XCTUnwrap(answer.page?.collection), item = try XCTUnwrap(list.items.first(where: { $0.title == title }))
+        let actions = list.actions(of: item)
+        for action in actions { XCTAssertEqual(action.icon == nil, action.toggle != nil, action.title) }
+        return actions.map(\.title)
     }
     func testReturningToSearchCannotPresentThePreviousQueryUnderAnEmptyField() throws {
         let inventory = try deliver(open("brew.search"), data("installed", []))
@@ -586,14 +614,24 @@ final class HomebrewBrowserTests: XCTestCase {
         XCTAssertEqual(refreshed.page?.collection?.total, 0)
         XCTAssertNil(refreshed.operation)
     }
-    func testReportSwitchCannotRelabelThePreviousOutputWhenTheNewReadFails() throws {
-        let doctor = try deliver(open("brew.doctor"), .object(["output": .string("Old doctor output"), "exit_status": .number(0)]))
-        let version = try field(doctor, "report", "version")
-        XCTAssertNil(version.page?.component("report-output"))
-        let pending = try source(version)
-        let failed = try render(event: .sourceDelivered(page: "homebrew-doctor", source: pending.id, sequence: 1, result: .null, failure: .init(category: .toolFailed, message: "Version unavailable")), state: version.state)
-        XCTAssertNil(failed.page?.component("report-output"))
-        XCTAssertNotNil(failed.page?.component("error"))
+    /// A view left open on a page this version retired moves to the page that
+    /// took over and reads its data; it never starts a Task by itself.
+    func testViewsOpenOnRetiredPagesMoveToTheirSuccessors() throws {
+        guard case .object(let listed) = try loaded(packages: [package("wget")]).state else { return XCTFail("Missing browser state") }
+        for (retired, page, read) in [("doctor", "homebrew-list", "installed"), ("update", "homebrew-outdated", "outdated")] {
+            var state = listed
+            state["screen"] = .string(retired); state["section"] = .string(retired)
+            let moved = try render(event: .sourceDelivered(page: "homebrew-" + retired, source: "retired", sequence: 1, result: .null, failure: nil), state: .object(state))
+            XCTAssertEqual(moved.page?.id, page)
+            XCTAssertEqual(try source(moved).input.value(atPointer: "/operation"), .string(read))
+            XCTAssertNil(moved.operation)
+        }
+    }
+    func testCleanupAndAutoremoveEachRunOnlyTheirOwnCommand() throws {
+        let cleanup = try open("brew.cleanup")
+        XCTAssertEqual(try press(cleanup, "cleanup").operation?.input, .object(["tool": .string("homebrew"), "operation": .string("cleanup"), "days": .number(120)]))
+        XCTAssertNil(try press(cleanup, "autoremove").operation)
+        XCTAssertNil(try press(open("brew.autoremove"), "cleanup").operation)
     }
     func testSystemServiceRowsExplainReadOnlyOwnershipAndOfferNoMutation() throws {
         let listed = try deliver(open("brew.services"), .object(["services": .array([.object(["name": .string("system-redis"), "status": .string("started"), "user_owned": .bool(false)])])]))

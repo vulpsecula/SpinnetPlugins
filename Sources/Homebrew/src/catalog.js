@@ -2,8 +2,8 @@
 // Presentation policy for Host-projected Homebrew objects. No process or I/O.
 const t = spinnet.localized;
 const brewCatalog = (() => {
-  const sections = ["list","search","outdated","update","adopt","services","tap","doctor","cleanup"];
-  const titles = [t("List"),t("Search"),t("Outdated"),t("Update"),t("Adopt"),t("Services"),t("Tap"),t("Doctor"),t("Cleanup")];
+  const sections = ["list","search","outdated","adopt","services","tap","cleanup","autoremove"];
+  const titles = [t("List"),t("Search"),t("Outdated"),t("Adopt"),t("Services"),t("Tap"),t("Cleanup"),t("Autoremove")];
   // Group IDs in display order. Rows are grouped by ID; only the title is display text.
   const groupTitles = {running:t("Running"),stopped:t("Stopped"),ready:t("Ready to Adopt"),likely:t("Likely Adoptable"),unlikely:t("Probably Not Adoptable"),cannot:t("Cannot Adopt"),
     pinnedCasks:t("Pinned Casks"),pinnedFormulae:t("Pinned Formulae"),casks:t("Casks"),formulae:t("Formulae"),dependencies:t("Dependencies"),pinned:t("Pinned")};
@@ -42,11 +42,14 @@ const brewCatalog = (() => {
     if (!item.isInstalled) return "install";
     return item.outdated ? "upgrade" : "details";
   }
-  function actions(item) {
-    const result = ["activate","details"];
-    if (item.isInstalled) result.push("uninstall",item.pinned ? "unpin" : "pin");
-    if (primary(item) === "install" || primary(item) === "upgrade") result.push("preview");
-    return [...new Set(result)];
+  // What the item's menu offers: its page, then what can be done with it now.
+  // A page declares at most six, so Search leaves pinning to the package's page.
+  function actions(item, screen) {
+    const result = ["details"], next = primary(item);
+    if (next !== "details") result.push(next,"preview");
+    if (["list","outdated"].includes(screen)) result.push(item.pinned ? "unpin" : "pin");
+    if (screen === "outdated") return item.pinned ? result : result.concat("include");
+    return item.isInstalled ? result.concat("uninstall") : result;
   }
   function group(item, screen) {
     if (screen === "outdated") return item.pinned ? "pinned" : item.kind === "cask" ? "casks" : "formulae";
