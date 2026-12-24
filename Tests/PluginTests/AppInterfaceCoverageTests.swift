@@ -51,7 +51,7 @@ final class AppInterfaceCoverageTests: XCTestCase {
         for (name, manifest) in plugins {
             let record = try record(for: name)
             let apps = manifest.scope(for: .controlExternalApp)?.externalApps ?? []
-            XCTAssertEqual(apps.map(\.bundleID), [record.bundle_id], name)
+            XCTAssertEqual(apps.map(\.bundleID), [record.bundle_id.lowercased()], name)
             for (entry, coverage) in record.entries {
                 let hasCommands = !(coverage.commands ?? []).isEmpty
                 let hasReason = !(coverage.omitted ?? "").isEmpty

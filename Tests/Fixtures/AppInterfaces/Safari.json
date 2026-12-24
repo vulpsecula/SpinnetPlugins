@@ -1,0 +1,82 @@
+{
+  "bundle_id": "com.apple.Safari",
+  "checked_app_version": "27.3.1",
+  "source": "Safari.app scripting dictionary (sdef) and Safari's File, View and History menus",
+  "entries": {
+    "document (name, URL)": {
+      "commands": [
+        "safari.copy-link",
+        "safari.copy-markdown-link",
+        "safari.open-in-browser"
+      ]
+    },
+    "make": {
+      "commands": [
+        "safari.new-tab",
+        "safari.duplicate-tab"
+      ]
+    },
+    "add reading list item": {
+      "commands": [
+        "safari.add-to-reading-list"
+      ]
+    },
+    "New Private Window (⇧⌘N)": {
+      "commands": [
+        "safari.new-private-window"
+      ]
+    },
+    "Reopen Last Closed Tab (⇧⌘T)": {
+      "commands": [
+        "safari.reopen-tab"
+      ]
+    },
+    "Reload Page (⌘R)": {
+      "commands": [
+        "safari.reload"
+      ]
+    },
+    "Back (⌘[)": {
+      "commands": [
+        "safari.back"
+      ]
+    },
+    "Forward (⌘])": {
+      "commands": [
+        "safari.forward"
+      ]
+    },
+    "Show or hide Reader (⇧⌘R)": {
+      "commands": [
+        "safari.reader"
+      ]
+    },
+    "do JavaScript": {
+      "omitted": "Runs code in the page and needs a developer setting. This Plugin uses only the title and address."
+    },
+    "email contents": {
+      "omitted": "Sends the page to another App, which the Share menu does with a choice of people."
+    },
+    "search the web": {
+      "omitted": "Smart Jump already searches for the selected text."
+    },
+    "show bookmarks": {
+      "omitted": "Opens one of Safari's own panels, not something done to the current page."
+    },
+    "show privacy report": {
+      "omitted": "Opens one of Safari's own panels, not something done to the current page."
+    },
+    "show extensions preferences": {
+      "omitted": "Opens one of Safari's own panels, not something done to the current page."
+    },
+    "show credit card settings": {
+      "omitted": "Opens one of Safari's own panels, not something done to the current page."
+    },
+    "dispatch message to extension": {
+      "omitted": "Hidden, for Safari Extensions and Apple's own use."
+    },
+    "sync all plist to disk": {
+      "omitted": "Hidden, for Safari Extensions and Apple's own use."
+    }
+  }
+}

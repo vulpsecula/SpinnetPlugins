@@ -18,9 +18,10 @@ final class OfficialPackagesTests: XCTestCase {
             "com.spinnet.builtin.screenshot", "com.spinnet.shottr", "com.spinnet.smart-jump",
             "com.spinnet.translator", "com.spinnet.window-position", "com.spinnet.coffee",
             "com.spinnet.probe.current-app", "com.spinnet.external.spotify", "com.spinnet.system-monitor",
-            "com.spinnet.homebrew"
+            "com.spinnet.homebrew", "com.spinnet.finder", "com.spinnet.google-chrome", "com.spinnet.safari",
+            "com.spinnet.music", "com.spinnet.go-to-directory"
         ])
-        XCTAssertEqual(packages.count, 22)
+        XCTAssertEqual(packages.count, 27)
         for plugin in packages {
             XCTAssertEqual(plugin.manifest.hostCompatibility.rawValue, "^1.0.0", plugin.manifest.id.rawValue)
             XCTAssertTrue(plugin.manifest.hostCompatibility.contains(.current))

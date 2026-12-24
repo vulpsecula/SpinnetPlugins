@@ -28,5 +28,9 @@
   "Show Translation Window": "显示翻译窗口",
   "Shows Bob's translation window.": "显示 Bob 的翻译窗口。",
   "Show OCR Window": "显示 OCR 窗口",
-  "Shows Bob's OCR window.": "显示 Bob 的 OCR 窗口。"
+  "Shows Bob's OCR window.": "显示 Bob 的 OCR 窗口。",
+  "Bob can translate up to 128 KiB of text at once.": "Bob 一次最多翻译 128 KiB 文本。",
+  "This Bob version does not support the requested operation; update Bob and try again": "此版本的 Bob 不支持该操作；请更新 Bob 后重试",
+  "Bob rejected the request: {message}": "Bob 拒绝了请求：{message}",
+  "Bob did not accept the request": "Bob 未接受请求"
 }

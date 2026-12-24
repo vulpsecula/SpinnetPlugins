@@ -1,0 +1,104 @@
+{
+  "bundle_id": "com.google.Chrome",
+  "checked_app_version": "159.0.8154.113",
+  "source": "Google Chrome.app/Contents/Resources/scripting.sdef and Chrome's File menu",
+  "entries": {
+    "active tab (title, URL)": {
+      "commands": [
+        "chrome.copy-link",
+        "chrome.copy-markdown-link",
+        "chrome.open-in-browser"
+      ]
+    },
+    "make": {
+      "commands": [
+        "chrome.new-tab",
+        "chrome.new-incognito-window",
+        "chrome.duplicate-tab"
+      ]
+    },
+    "reload": {
+      "commands": [
+        "chrome.reload"
+      ]
+    },
+    "go back": {
+      "commands": [
+        "chrome.back"
+      ]
+    },
+    "go forward": {
+      "commands": [
+        "chrome.forward"
+      ]
+    },
+    "Reopen closed tab (⇧⌘T)": {
+      "commands": [
+        "chrome.reopen-tab"
+      ]
+    },
+    "execute": {
+      "omitted": "Runs code in, or reads, the page itself. This Plugin uses only its title and address."
+    },
+    "view source": {
+      "omitted": "Runs code in, or reads, the page itself. This Plugin uses only its title and address."
+    },
+    "copy selection": {
+      "omitted": "Copy Selected Text, Cut and Paste already do this in every App."
+    },
+    "cut selection": {
+      "omitted": "Copy Selected Text, Cut and Paste already do this in every App."
+    },
+    "paste selection": {
+      "omitted": "Copy Selected Text, Cut and Paste already do this in every App."
+    },
+    "select all": {
+      "omitted": "Copy Selected Text, Cut and Paste already do this in every App."
+    },
+    "undo": {
+      "omitted": "Every App has the same shortcut, which the Run Keyboard Shortcut Plugin can press."
+    },
+    "redo": {
+      "omitted": "Every App has the same shortcut, which the Run Keyboard Shortcut Plugin can press."
+    },
+    "print": {
+      "omitted": "Every App has the same shortcut, which the Run Keyboard Shortcut Plugin can press."
+    },
+    "save": {
+      "omitted": "Every App has the same shortcut, which the Run Keyboard Shortcut Plugin can press."
+    },
+    "close": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "quit": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "stop": {
+      "omitted": "Too brief a moment to reach through a Menu."
+    },
+    "bookmark folder": {
+      "omitted": "Changes saved bookmarks, which need Chrome's own editor to undo."
+    },
+    "bookmark item": {
+      "omitted": "Changes saved bookmarks, which need Chrome's own editor to undo."
+    },
+    "open": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "count": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "delete": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "duplicate": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "exists": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "move": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    }
+  }
+}

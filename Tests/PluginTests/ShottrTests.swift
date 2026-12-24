@@ -78,7 +78,7 @@ final class ShottrTests: XCTestCase {
         XCTAssertEqual(package.manifest.scope(for: .controlExternalApp)?.externalApps.count, 1)
         XCTAssertEqual(app.bundleID, ShottrPluginFixture.bundleID)
         XCTAssertEqual(app.name, "Shottr")
-        XCTAssertEqual(app.operationFamilies, [], "Shottr needs no Apple Events")
+        XCTAssertFalse(app.scripting, "Shottr needs no Apple Events")
         XCTAssertEqual(Set(app.deepLinkTemplates.flatMap { $0.concreteLinks ?? [] }), Set([
             "shottr://grab/area", "shottr://grab/fullscreen", "shottr://grab/window", "shottr://grab/repeat",
             "shottr://grab/scrolling", "shottr://grab/scrolling/reverse", "shottr://grab/append",

@@ -1,0 +1,159 @@
+{
+  "protocol_version": "1.0",
+  "engines": {"spinnet": "^1.0.0"},
+  "id": "com.spinnet.google-chrome",
+  "name": "Google Chrome",
+  "icon": {"image": "icons/app.png"},
+  "version": "1.0.0",
+  "update_source": {"github": "vulpsecula/SpinnetPlugins"},
+  "capabilities": ["control_external_app", "write_clipboard", "open_url"],
+  "app_scripts": [
+    {"id": "chrome", "file": "scripts/chrome.applescript", "bundle_id": "com.google.Chrome", "command_ids": ["chrome.copy-link", "chrome.copy-markdown-link", "chrome.open-in-browser", "chrome.duplicate-tab", "chrome.reload", "chrome.back", "chrome.forward"], "launches_app": false},
+    {"id": "chrome-open", "file": "scripts/chrome.applescript", "bundle_id": "com.google.Chrome", "command_ids": ["chrome.new-tab", "chrome.new-incognito-window"], "launches_app": true}
+  ],
+  "capability_scopes": [
+    {
+      "capability": "control_external_app",
+      "command_ids": [
+        "chrome.copy-link",
+        "chrome.copy-markdown-link",
+        "chrome.open-in-browser",
+        "chrome.new-tab",
+        "chrome.new-incognito-window",
+        "chrome.duplicate-tab",
+        "chrome.reload",
+        "chrome.back",
+        "chrome.forward"
+      ],
+      "data_types": [],
+      "includes_existing_host_data": false,
+      "https_hosts": [],
+      "external_apps": [{"bundle_id": "com.google.Chrome", "name": "Google Chrome", "scripting": true}]
+    },
+    {
+      "capability": "write_clipboard",
+      "command_ids": ["chrome.copy-link", "chrome.copy-markdown-link"],
+      "data_types": ["text"],
+      "includes_existing_host_data": false,
+      "https_hosts": [],
+      "external_apps": []
+    },
+    {
+      "capability": "open_url",
+      "command_ids": ["chrome.open-in-browser"],
+      "data_types": [],
+      "includes_existing_host_data": false,
+      "https_hosts": [],
+      "external_apps": []
+    }
+  ],
+  "preset": {
+    "readiness": "ready_to_use",
+    "is_configurable": true,
+    "default_primary_command_id": "chrome.copy-link",
+    "default_alternate_command_ids": [
+      "chrome.copy-markdown-link",
+      "chrome.new-tab",
+      "chrome.new-incognito-window",
+      "chrome.reopen-tab",
+      "chrome.duplicate-tab",
+      "chrome.reload",
+      "chrome.back",
+      "chrome.forward"
+    ]
+  },
+  "commands": [
+    {
+      "id": "chrome.copy-link",
+      "icon": {"symbol": "link"},
+      "title": "Copy Link",
+      "description": "Copies the address of the current page.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.copy-markdown-link",
+      "icon": {"symbol": "m.square"},
+      "title": "Copy Markdown Link",
+      "description": "Copies the title and address of the current page as a Markdown link.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.open-in-browser",
+      "icon": {"symbol": "arrow.up.forward.app"},
+      "title": "Open in Another Browser",
+      "description": "Opens the current page in the browser you choose.",
+      "execution": "javascript",
+      "is_configurable": true,
+      "script": "actions.js",
+      "configuration_field": {"kind": "application", "title": "Browser", "placeholder": "App path or bundle identifier"}
+    },
+    {
+      "id": "chrome.new-tab",
+      "icon": {"symbol": "plus.square"},
+      "title": "New Tab",
+      "description": "Opens a new tab in Google Chrome.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.new-incognito-window",
+      "icon": {"symbol": "eyeglasses"},
+      "title": "New Incognito Window",
+      "description": "Opens a new Incognito window.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.reopen-tab",
+      "icon": {"symbol": "arrow.uturn.backward.square"},
+      "title": "Reopen Closed Tab",
+      "description": "Opens the last closed tab again.",
+      "execution": "host",
+      "is_configurable": false,
+      "host_command": "keyboard.press",
+      "input": {"key": "T", "modifiers": ["command", "shift"], "bundle_id": "com.google.Chrome"}
+    },
+    {
+      "id": "chrome.duplicate-tab",
+      "icon": {"symbol": "plus.square.on.square"},
+      "title": "Duplicate Tab",
+      "description": "Opens the current page in one more tab.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.reload",
+      "icon": {"symbol": "arrow.clockwise"},
+      "title": "Reload",
+      "description": "Loads the current page again.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.back",
+      "icon": {"symbol": "chevron.backward"},
+      "title": "Back",
+      "description": "Goes to the previous page.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "chrome.forward",
+      "icon": {"symbol": "chevron.forward"},
+      "title": "Forward",
+      "description": "Goes to the next page.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    }
+  ]
+}

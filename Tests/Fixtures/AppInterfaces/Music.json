@@ -1,0 +1,134 @@
+{
+  "bundle_id": "com.apple.Music",
+  "checked_app_version": "1.7.3",
+  "source": "Music.app scripting dictionary (sdef)",
+  "entries": {
+    "playpause": {
+      "commands": [
+        "music.toggle"
+      ]
+    },
+    "next track": {
+      "commands": [
+        "music.next"
+      ]
+    },
+    "previous track": {
+      "commands": [
+        "music.previous"
+      ]
+    },
+    "sound volume": {
+      "commands": [
+        "music.volume-up",
+        "music.volume-down",
+        "music.volume",
+        "music.mute"
+      ]
+    },
+    "mute": {
+      "omitted": "Sets the volume to 0, cannot undo it and always reads as off; Mute / Unmute keeps the volume itself."
+    },
+    "shuffle enabled": {
+      "commands": [
+        "music.shuffle"
+      ]
+    },
+    "song repeat": {
+      "commands": [
+        "music.repeat"
+      ]
+    },
+    "favorited": {
+      "commands": [
+        "music.favorite"
+      ]
+    },
+    "duplicate": {
+      "commands": [
+        "music.add-to-library"
+      ]
+    },
+    "play": {
+      "omitted": "Play / Pause covers it."
+    },
+    "pause": {
+      "omitted": "Play / Pause covers it."
+    },
+    "stop": {
+      "omitted": "Play / Pause covers it."
+    },
+    "resume": {
+      "omitted": "Play / Pause covers it."
+    },
+    "fast forward": {
+      "omitted": "Works only while held down, which a Menu Item cannot be."
+    },
+    "rewind": {
+      "omitted": "Works only while held down, which a Menu Item cannot be."
+    },
+    "back track": {
+      "omitted": "Previous Track covers going back."
+    },
+    "add": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "convert": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "delete": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "download": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "export": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "move": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "refresh": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "make": {
+      "omitted": "Changes the library or its files, which belongs in Music's own window."
+    },
+    "open location": {
+      "omitted": "Open URL already opens a link."
+    },
+    "close": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "quit": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "count": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "exists": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "open": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "print": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "reveal": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "run": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "save": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "search": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "select": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    }
+  }
+}

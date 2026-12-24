@@ -4,13 +4,16 @@
   "id": "com.spinnet.external.spotify",
   "name": "Spotify",
   "icon": {"image": "icons/app.png"},
-  "version": "1.4.0",
+  "version": "1.5.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "control_external_app"
   ],
   "optional_capabilities": [
     "control_external_app"
+  ],
+  "app_scripts": [
+    {"id": "spotify", "file": "scripts/spotify.applescript", "bundle_id": "com.spotify.client", "launches_app": false}
   ],
   "capability_scopes": [
     {
@@ -38,10 +41,7 @@
         {
           "bundle_id": "com.spotify.client",
           "name": "Spotify",
-          "operation_families": [
-            "playback_read",
-            "playback_control"
-          ]
+          "scripting": true
         }
       ]
     }

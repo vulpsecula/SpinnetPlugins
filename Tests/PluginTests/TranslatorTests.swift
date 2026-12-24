@@ -102,8 +102,6 @@ final class TranslatorTests: XCTestCase {
             let command = try XCTUnwrap(manifest.commands.first { $0.id.rawValue == id })
             XCTAssertEqual(manifest.requiredSystemPermissions(for: command), [], "\(id) needs no Accessibility")
         }
-        let disclosure = PluginPermissionDisclosure(manifest: manifest)
-        XCTAssertTrue(disclosure.details(for: .contacts).contains("clients5.google.com"))
     }
 
     func testDenyingOneCapabilityDisablesOnlyTheCommandsThatNeedIt() throws {

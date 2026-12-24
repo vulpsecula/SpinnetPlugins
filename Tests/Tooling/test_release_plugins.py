@@ -43,7 +43,7 @@ release = load_release_tool()
 class OfficialManifests(unittest.TestCase):
     def test_every_manifest_declares_this_repository_with_a_tag_safe_id_and_release_version(self):
         manifests = sorted((ROOT / "Plugins").glob("*.spinnetplugin/manifest.json"))
-        self.assertEqual(len(manifests), 22)
+        self.assertEqual(len(manifests), 27)
         for path in manifests:
             manifest = json.loads(path.read_text())
             with self.subTest(package=path.parent.name):
@@ -63,7 +63,7 @@ class OfficialManifests(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(release.build_archive(package))) as archive:
                 archived |= {name for name in archive.namelist() if not name.endswith("/")}
         self.assertEqual(archived, expected)
-        self.assertEqual(len({name for name in archived if name.endswith("/LICENSE")}), 22)
+        self.assertEqual(len({name for name in archived if name.endswith("/LICENSE")}), 27)
         self.assertIn("Spotify.spinnetplugin/NOTICE", archived)
 
 
@@ -344,7 +344,7 @@ class CleanTarget(DisposablePlugins):
         (self.repository / ".gitignore").write_text(".DS_Store\n*.local\n")
         self.git("init", "-q")
         self.git("add", ".")
-        self.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "Plugins")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "Plugins")
 
     def git(self, *arguments):
         return subprocess.run(["git", "-C", str(self.repository), *arguments],

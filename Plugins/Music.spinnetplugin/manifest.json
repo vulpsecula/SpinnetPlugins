@@ -1,0 +1,155 @@
+{
+  "protocol_version": "1.0",
+  "engines": {"spinnet": "^1.0.0"},
+  "id": "com.spinnet.music",
+  "name": "Music",
+  "icon": {"image": "icons/app.png"},
+  "version": "1.0.0",
+  "update_source": {"github": "vulpsecula/SpinnetPlugins"},
+  "capabilities": ["control_external_app"],
+  "app_scripts": [
+    {"id": "music", "file": "scripts/music.applescript", "bundle_id": "com.apple.Music", "command_ids": ["music.previous", "music.next", "music.volume-up", "music.volume-down", "music.volume", "music.mute", "music.shuffle", "music.repeat", "music.favorite", "music.add-to-library"], "launches_app": false},
+    {"id": "music-open", "file": "scripts/music.applescript", "bundle_id": "com.apple.Music", "command_ids": ["music.toggle"], "launches_app": true}
+  ],
+  "capability_scopes": [
+    {
+      "capability": "control_external_app",
+      "command_ids": [
+        "music.toggle",
+        "music.previous",
+        "music.next",
+        "music.volume-up",
+        "music.volume-down",
+        "music.volume",
+        "music.mute",
+        "music.shuffle",
+        "music.repeat",
+        "music.favorite",
+        "music.add-to-library"
+      ],
+      "data_types": [],
+      "includes_existing_host_data": false,
+      "https_hosts": [],
+      "external_apps": [{"bundle_id": "com.apple.Music", "name": "Music", "scripting": true}]
+    }
+  ],
+  "preset": {
+    "readiness": "ready_to_use",
+    "is_configurable": true,
+    "default_primary_command_id": "music.toggle",
+    "default_alternate_command_ids": [
+      "music.next",
+      "music.previous",
+      "music.volume-up",
+      "music.volume-down",
+      "music.mute",
+      "music.shuffle",
+      "music.repeat",
+      "music.favorite",
+      "music.add-to-library"
+    ],
+    "default_inputs": {"music.volume": "50"}
+  },
+  "commands": [
+    {
+      "id": "music.toggle",
+      "icon": {"symbol": "playpause.fill"},
+      "title": "Play / Pause",
+      "description": "Plays or pauses Music.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.previous",
+      "icon": {"symbol": "backward.fill"},
+      "title": "Previous Track",
+      "description": "Goes to the previous track in Music.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.next",
+      "icon": {"symbol": "forward.fill"},
+      "title": "Next Track",
+      "description": "Skips to the next track in Music.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.volume-up",
+      "icon": {"symbol": "speaker.wave.3.fill"},
+      "title": "Volume Up",
+      "description": "Increases Music volume by 5%, up to 100%.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.volume-down",
+      "icon": {"symbol": "speaker.wave.1.fill"},
+      "title": "Volume Down",
+      "description": "Decreases Music volume by 5%, down to 0%.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.volume",
+      "icon": {"symbol": "slider.horizontal.3"},
+      "title": "Set Volume",
+      "description": "Sets Music volume to a whole number from 0 to 100%.",
+      "execution": "javascript",
+      "is_configurable": true,
+      "script": "actions.js",
+      "configuration_field": {"kind": "text", "title": "Volume (0–100)", "placeholder": "50"}
+    },
+    {
+      "id": "music.mute",
+      "icon": {"symbol": "speaker.slash.fill"},
+      "title": "Mute / Unmute",
+      "description": "Mutes or unmutes Music.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.shuffle",
+      "icon": {"symbol": "shuffle"},
+      "title": "Shuffle",
+      "description": "Turns shuffle on or off in Music.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.repeat",
+      "icon": {"symbol": "repeat"},
+      "title": "Repeat",
+      "description": "Switches Music between repeating all songs, repeating one song and not repeating.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.favorite",
+      "icon": {"symbol": "star"},
+      "title": "Favorite",
+      "description": "Adds the current track to your favorites, or removes it.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    },
+    {
+      "id": "music.add-to-library",
+      "icon": {"symbol": "plus.circle"},
+      "title": "Add to Library",
+      "description": "Adds the current track to your Music library.",
+      "execution": "javascript",
+      "is_configurable": false,
+      "script": "actions.js"
+    }
+  ]
+}

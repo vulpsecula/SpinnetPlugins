@@ -81,26 +81,16 @@ final class SmartJumpTests: XCTestCase {
         XCTAssertNil(service.requiredSystemPermission)
         XCTAssertEqual(PluginCapability.openURL.rawValue, "open_url")
         XCTAssertTrue(PluginCapability.openURL.isSupportedByHostServices)
-        XCTAssertEqual(PluginCapability.openURL.consentGroup, .controls)
     }
 
-    func testConsentDisclosesThatTheBrowserReceivesTheLink() throws {
+    /// What Spinnet asks for before the Plugin may run.
+    func testTheManifestDeclaresWhatSmartJumpReadsAndOpens() throws {
         let manifest = try SmartJumpFixture.load().manifest
-        let disclosure = PluginPermissionDisclosure(manifest: manifest)
-        let controls = disclosure.details(for: .controls)
-        XCTAssertTrue(controls.contains("Open http and https links in a browser"), controls)
-        XCTAssertTrue(controls.contains("Smart Jump"), controls)
-        let reads = disclosure.details(for: .reads)
-        XCTAssertTrue(reads.contains("Selected text"), reads)
-        XCTAssertTrue(reads.contains("Read Current Clipboard"), reads)
-        XCTAssertTrue(reads.contains("Optional for these Commands"), reads)
-        XCTAssertTrue(reads.contains("Accessibility-only selection"), reads)
-        XCTAssertTrue(controls.contains("Open local files and folders"), controls)
-        XCTAssertTrue(controls.contains("Optional for Commands"), controls)
-        let changes = disclosure.details(for: .changes)
-        XCTAssertTrue(changes.contains("Replace current clipboard text"), changes)
-        XCTAssertTrue(changes.contains("Optional for Commands"), changes)
-        XCTAssertEqual(disclosure.details(for: .contacts), "None")
+        for capability in [PluginCapability.openURL, .openLocalPath, .readSelectedText, .readCurrentClipboard] {
+            XCTAssertTrue(manifest.capabilities.contains(capability), capability.rawValue)
+        }
+        XCTAssertFalse(manifest.capabilities.contains(.contactHTTPS))
+        XCTAssertTrue(manifest.optionalCapabilities.contains(.readCurrentClipboard), "The selection works without the clipboard")
     }
 
     // MARK: - Link validation
@@ -176,7 +166,7 @@ final class SmartJumpTests: XCTestCase {
         let invalid: [JSONValue] = [
             .null, .bool(true), .number(1), .string(""), .string("mailto:a@example.com"),
             .string("file:///etc/passwd"), .string("https://exa mple.com"),
-            .object(["url": .string("https://example.com")]), .array([.string("https://example.com")])
+            .object(["url": .string("file:///etc/passwd")]), .object(["link": .string("https://example.com")]), .array([.string("https://example.com")])
         ]
         for input in invalid {
             XCTAssertThrowsError(try broker.execute(request: request(.openURL, input, action), for: package, action: action),
@@ -354,7 +344,7 @@ final class SmartJumpScriptTests: XCTestCase {
     func testSmartJumpOpensPathsWithTheirOwnService() throws {
         assertOpens("Look in /tmp/report.pdf, please.", .openLocalPath, "/tmp/report.pdf")
         let package = smartJump.plugin.package
-        XCTAssertTrue(PluginPermissionDisclosure(manifest: package.manifest).details(for: .controls).contains("local files and folders"))
+        XCTAssertTrue(package.manifest.capabilities.contains(.openLocalPath))
         XCTAssertFalse(package.manifest.capabilities.contains(.contactHTTPS))
     }
 

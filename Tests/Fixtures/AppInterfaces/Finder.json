@@ -1,0 +1,123 @@
+{
+  "bundle_id": "com.apple.finder",
+  "checked_app_version": "27.3",
+  "source": "Finder.app scripting dictionary (sdef) and Finder's View, File and Go menus",
+  "entries": {
+    "selection": {
+      "commands": [
+        "finder.copy-path",
+        "finder.copy-name",
+        "finder.open-with"
+      ]
+    },
+    "insertion location": {
+      "commands": [
+        "finder.open-in-terminal"
+      ]
+    },
+    "open (using)": {
+      "omitted": "Finder refuses to open files for a sandboxed script; Spinnet opens the selection itself."
+    },
+    "New Folder (⇧⌘N)": {
+      "commands": [
+        "finder.new-folder"
+      ]
+    },
+    "make": {
+      "omitted": "Finder refuses to create files for a sandboxed script; New Folder uses the shortcut."
+    },
+    "Get Info (⌘I)": {
+      "commands": [
+        "finder.get-info"
+      ]
+    },
+    "information window": {
+      "omitted": "Get Info uses the shortcut, which also covers the current folder and many items."
+    },
+    "Finder window target": {
+      "omitted": "The Go to Directory Plugin shows a chosen folder."
+    },
+    "Quick Look (⌘Y)": {
+      "commands": [
+        "finder.quick-look"
+      ]
+    },
+    "Show or hide hidden files (⇧⌘.)": {
+      "commands": [
+        "finder.hidden-files"
+      ]
+    },
+    "delete": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "duplicate": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "move": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "empty": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "erase": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "eject": {
+      "omitted": "Changes, moves or removes the user's files, which a slip on the Menu must not do."
+    },
+    "restart": {
+      "omitted": "Ends or pauses the user's session, not a Finder task."
+    },
+    "shut down": {
+      "omitted": "Ends or pauses the user's session, not a Finder task."
+    },
+    "sleep": {
+      "omitted": "Ends or pauses the user's session, not a Finder task."
+    },
+    "close": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "quit": {
+      "omitted": "Current App already closes windows and quits Apps."
+    },
+    "reveal": {
+      "omitted": "Open Folder and Open File already show a chosen place."
+    },
+    "openVirtualLocation": {
+      "omitted": "Open Folder and Open File already show a chosen place."
+    },
+    "clean up": {
+      "omitted": "Arranges one window's icons, which Finder's own View menu keeps per folder."
+    },
+    "sort": {
+      "omitted": "Arranges one window's icons, which Finder's own View menu keeps per folder."
+    },
+    "activate": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "copy": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "count": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "data size": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "exists": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "select": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "update": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "print": {
+      "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
+    },
+    "Show or hide the path bar (⌥⌘P)": {
+      "omitted": "The Go to Directory Plugin has it."
+    }
+  }
+}

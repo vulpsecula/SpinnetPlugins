@@ -6,7 +6,7 @@ final class SpotifyDistributionTests: XCTestCase {
     func testBundledSpotifyKeepsAcceptedIdentityOnStableContract() throws {
         let plugin = try PluginUnderTest(named: "Spotify.spinnetplugin")
         XCTAssertEqual(plugin.manifest.id.rawValue, "com.spinnet.external.spotify")
-        XCTAssertEqual(plugin.manifest.version, "1.4.0")
+        XCTAssertEqual(plugin.manifest.version, "1.5.0")
         XCTAssertEqual(plugin.manifest.hostCompatibility.rawValue, "^1.0.0")
 
         XCTAssertEqual(plugin.manifest.commands.count, 14)
@@ -24,25 +24,25 @@ final class SpotifyDistributionTests: XCTestCase {
             grantStore: grants,
             systemPermissionCheck: { _ in true },
             clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
-            externalApps: .init(reviewedAppPerformer: { _, _ in dispatches += 1; return .null }),
+            externalApps: .init(appScripts: .init(run: { _, _, _ in dispatches += 1; return .null })),
             pluginRegistry: registry
         )
-        let request = PluginRuntimeHostServiceRequest(invocationID: "toggle", actionID: action.id,
-            service: .performAppOperation, input: .object(["bundle_id": .string("com.spotify.client"),
-                "operation": .string("play_pause")]), operation: "apps.perform")
+        let supervisor = try PluginTestHelper()
+        defer { supervisor.shutdown() }
         for decision in [PluginCapabilityGrantDecision.notDetermined, .denied] {
             grants.setDecision(decision, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
                 capability: .controlExternalApp, scope: plugin.manifest.scope(for: .controlExternalApp))
-            XCTAssertThrowsError(try broker.execute(request: request, for: plugin.package, action: action))
+            XCTAssertThrowsError(try supervisor.execute(action, in: plugin.package, using: broker))
             XCTAssertEqual(dispatches, 0)
         }
         grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
             capability: .controlExternalApp, scope: plugin.manifest.scope(for: .controlExternalApp))
-        XCTAssertEqual(try broker.execute(request: request, for: plugin.package, action: action), .null)
+        XCTAssertEqual(try supervisor.execute(action, in: plugin.package, using: broker),
+                       .object(["toast": .string("Play / Pause sent to Spotify.")]))
         XCTAssertEqual(dispatches, 1)
         grants.setDecision(.denied, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
             capability: .controlExternalApp, scope: plugin.manifest.scope(for: .controlExternalApp))
-        XCTAssertThrowsError(try broker.execute(request: request, for: plugin.package, action: action))
+        XCTAssertThrowsError(try supervisor.execute(action, in: plugin.package, using: broker))
         XCTAssertEqual(dispatches, 1)
     }
 }

@@ -56,7 +56,7 @@ final class ReleaseAssetTests: XCTestCase {
         let packages = try FileManager.default.contentsOfDirectory(
             at: root.appendingPathComponent("Plugins"), includingPropertiesForKeys: nil
         ).filter { $0.pathExtension == "spinnetplugin" }.sorted { $0.path < $1.path }
-        XCTAssertEqual(packages.count, 22)
+        XCTAssertEqual(packages.count, 27)
 
         for package in packages {
             let manifest = try PluginManifestLoader.load(packageAt: package).manifest

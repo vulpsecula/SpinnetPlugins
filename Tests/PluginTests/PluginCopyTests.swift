@@ -105,8 +105,8 @@ final class PluginCopyTests: XCTestCase {
             let english = try PluginUnderTest(packageAt: package).manifest
             let chinese = try PluginUnderTest(packageAt: package, language: "zh-Hans").manifest
             for (source, shown) in zip(english.commands, chinese.commands) {
-                // Homebrew's own words for a tap and `brew doctor` stay as they are.
-                if !["Tap", "Doctor"].contains(source.title) { XCTAssertNotEqual(source.title, shown.title, package.lastPathComponent) }
+                // Homebrew's own word for a tap stays as it is.
+                if source.title != "Tap" { XCTAssertNotEqual(source.title, shown.title, package.lastPathComponent) }
                 XCTAssertTrue(source.matchesExecutableDefinition(shown), "Translating \(source.title) changes no Action")
             }
         }
@@ -117,10 +117,10 @@ final class PluginCopyTests: XCTestCase {
         let page = try helper.run(.init("brew.cleanup"), of: homebrew, answering: RecordedHostServices(
             operations: ["activities.list": .value(.array([]))], storage: PluginStorage(directory: storage))).answer().page
         guard case .choiceField(let section)? = page?.component("section") else { return XCTFail("Missing navigation") }
-        XCTAssertEqual(section.choices.prefix(4).map(\.title), ["列表", "搜索", "可升级", "更新"])
+        XCTAssertEqual(section.choices.prefix(4).map(\.title), ["列表", "搜索", "可升级", "接管"])
         let spotify = try PluginUnderTest(named: "Spotify.spinnetplugin", language: "zh-Hans")
         XCTAssertEqual(try helper.run(.init("spotify.toggle"), of: spotify,
-            answering: RecordedHostServices(operations: ["apps.perform": .value(.null)])).answer().toast, "已向 Spotify 发送“播放/暂停”。")
+            answering: RecordedHostServices(operations: ["apps.runScript": .value(.null)])).answer().toast, "已向 Spotify 发送“播放/暂停”。")
     }
 
     func testTextUsesNoDotSeparatorsAndNoEllipsisWithoutFurtherInput() throws {

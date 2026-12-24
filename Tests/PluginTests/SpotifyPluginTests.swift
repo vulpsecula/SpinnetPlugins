@@ -30,7 +30,7 @@ extension SpotifyPluginTests {
         XCTAssertFalse(plugin.manifest.preset.defaultAlternateCommandIDs.contains(CommandID("spotify.connect")))
     }
 
-    func testHostEntryWaitsForConnectionWithoutReplayingPlaybackAndPreservesConfiguredActions() throws {
+    func testUnconnectedSpotifyIsInTheMenuButRunsOnlyOnceConnected() throws {
         let plugin = try PluginUnderTest(packageAt: directory)
         let grants = PluginCapabilityGrantStore()
         grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
@@ -42,14 +42,15 @@ extension SpotifyPluginTests {
         let action = try plugin.action(for: PluginTestInvocation("spotify.toggle"))
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         var playbackRequests: [JSONValue] = []
-        let services = RecordedHostServices(operations: ["apps.perform": .answer {
+        let services = RecordedHostServices(operations: ["apps.runScript": .answer {
             playbackRequests.append($0)
             return .null
         }])
         let runner = HostActionRunner(executor: services, scriptedExecutor: helper, hostServiceBroker: services)
         let empty = try HostConfiguration(actions: [], menu: MenuConfiguration(slots: [.empty]))
         let editor = HostConfigurationEditor(registry: registry, configuration: empty)
-        XCTAssertThrowsError(try editor.placePreset(pluginID: plugin.manifest.id, inSlotAt: 0))
+        _ = try editor.placePreset(pluginID: plugin.manifest.id, inSlotAt: 0)
+        let configured = editor.configuration
         guard case .failed(let blocked) = runner.invoke(action, using: registry).terminal else {
             return XCTFail("An unconnected Spotify Action must wait for Host setup")
         }
@@ -58,14 +59,12 @@ extension SpotifyPluginTests {
         XCTAssertTrue(playbackRequests.isEmpty)
 
         status = .ready
-        _ = try editor.placePreset(pluginID: plugin.manifest.id, inSlotAt: 0)
-        let configured = editor.configuration
-        XCTAssertTrue(playbackRequests.isEmpty, "Completing configuration never replays playback")
+        XCTAssertTrue(playbackRequests.isEmpty, "Connecting never replays playback")
         guard case .succeeded(let answer) = runner.invoke(action, using: registry).terminal else {
             return XCTFail("The user's next explicit Action should run after connection")
         }
         XCTAssertEqual(answer.value(atPointer: "/toast"), .string("Play / Pause sent to Spotify."))
-        XCTAssertEqual(playbackRequests, [.object(["bundle_id": .string("com.spotify.client"), "operation": .string("play_pause")])])
+        XCTAssertEqual(playbackRequests, [.object(["script": .string("spotify"), "handler": .string("sendPlayPause"), "arguments": .array([])])])
 
         for unavailable in [ExternalAppConnectionStatus.notRunning, .permissionDenied] {
             status = unavailable
@@ -92,15 +91,15 @@ extension SpotifyPluginTests {
         }
 
         XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
-        for filename in ["manifest.json", "actions.js"] {
+        for filename in ["manifest.json", "actions.js", "scripts/spotify.applescript"] {
             XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(filename)),
                 try Data(contentsOf: installed.rootURL.appendingPathComponent(filename)))
         }
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let plugin = try PluginUnderTest(packageAt: installed.rootURL)
-        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: installed.rootURL.path)), Set(["manifest.json", "actions.js", "icons", "localizations", "LICENSE", "NOTICE"]))
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: installed.rootURL.path)), Set(["manifest.json", "actions.js", "scripts", "icons", "localizations", "LICENSE", "NOTICE"]))
         let answer = try helper.run(PluginTestInvocation("spotify.toggle"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": .value(.null)])).answer()
+            answering: RecordedHostServices(operations: ["apps.runScript": .value(.null)])).answer()
         XCTAssertNil(answer.description)
         XCTAssertEqual(answer.toast, "Play / Pause sent to Spotify.")
         XCTAssertNil(answer.operation)
@@ -112,17 +111,17 @@ extension SpotifyPluginTests {
         let plugin = try PluginUnderTest(packageAt: directory)
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         for (command, operation, feedback) in [
-            ("spotify.play", "play", "Play sent to Spotify."),
-            ("spotify.pause", "pause", "Pause sent to Spotify."),
-            ("spotify.previous", "previous", "Previous Track sent to Spotify.")
+            ("spotify.play", "sendPlay", "Play sent to Spotify."),
+            ("spotify.pause", "sendPause", "Pause sent to Spotify."),
+            ("spotify.previous", "sendPrevious", "Previous Track sent to Spotify.")
         ] {
-            let services = RecordedHostServices(operations: ["apps.perform": .value(.null)])
+            let services = RecordedHostServices(operations: ["apps.runScript": .value(.null)])
             let run = helper.run(PluginTestInvocation(command), of: plugin, answering: services)
             let answer = try run.answer()
             XCTAssertNil(answer.description)
             XCTAssertEqual(answer.toast, feedback)
             XCTAssertEqual(run.requests.count, 1)
-            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/operation"), .string(operation))
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/handler"), .string(operation))
         }
     }
 }
@@ -132,17 +131,17 @@ extension SpotifyPluginTests {
         let plugin = try PluginUnderTest(packageAt: directory)
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         for (command, input, operation, arguments, observed, feedback) in [
-            ("spotify.volume-up", JSONValue.null, "adjust_volume", JSONValue.object(["delta": .number(5)]), 100, "Spotify volume: 100%."),
-            ("spotify.volume-down", .null, "adjust_volume", .object(["delta": .number(-5)]), 0, "Spotify volume: 0%."),
-            ("spotify.volume", .string("37"), "set_volume", .object(["volume": .number(37)]), 37, "Spotify volume: 37%.")
+            ("spotify.volume-up", JSONValue.null, "adjustVolume", JSONValue.array([.number(5)]), 100, "Spotify volume: 100%."),
+            ("spotify.volume-down", .null, "adjustVolume", .array([.number(-5)]), 0, "Spotify volume: 0%."),
+            ("spotify.volume", .string("37"), "changeVolume", .array([.number(37)]), 37, "Spotify volume: 37%.")
         ] {
-            let services = RecordedHostServices(operations: ["apps.perform": .value(.object(["volume": .number(Double(observed))]))])
+            let services = RecordedHostServices(operations: ["apps.runScript": .value(.object(["volume": .number(Double(observed))]))])
             let run = helper.run(PluginTestInvocation(command, input: input), of: plugin, answering: services)
             let answer = try run.answer()
             XCTAssertNil(answer.description)
             XCTAssertEqual(answer.toast, feedback)
             XCTAssertEqual(run.requests.count, 1)
-            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/operation"), .string(operation))
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/handler"), .string(operation))
             XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments"), arguments)
         }
     }
@@ -158,14 +157,14 @@ extension SpotifyPluginTests {
             ("no_current_track", "No current track. Choose a track in Spotify."),
             ("stopped", "Spotify playback is stopped. Choose a track or resume playback.")
         ] {
-            let services = RecordedHostServices(operations: ["apps.perform": .value(.object(["outcome": .string(outcome)]))])
+            let services = RecordedHostServices(operations: ["apps.runScript": .value(.object(["outcome": .string(outcome)]))])
             let run = helper.run(PluginTestInvocation("spotify.next"), of: plugin, answering: services)
             let answer = try run.answer()
             XCTAssertNil(answer.description)
             XCTAssertNil(answer.operation)
             XCTAssertEqual(answer.toast, feedback)
             XCTAssertEqual(run.requests.count, 1, "A boundary outcome never causes automatic transport retries")
-            XCTAssertEqual(run.requests.first?.input, .object(["bundle_id": .string("com.spotify.client"), "operation": .string("next_checked")]))
+            XCTAssertEqual(run.requests.first?.input, .object(["script": .string("spotify"), "handler": .string("nextTrack"), "arguments": .array([])]))
         }
     }
 }
@@ -196,12 +195,12 @@ extension SpotifyPluginTests {
         XCTAssertEqual(configuredPrimary.input, .string("37"))
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let run = helper.run(PluginTestInvocation("spotify.toggle"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": .value(.null)]))
+            answering: RecordedHostServices(operations: ["apps.runScript": .value(.null)]))
         let answer = try run.answer()
         XCTAssertNil(answer.description)
         XCTAssertEqual(answer.toast, "Play / Pause sent to Spotify.")
         XCTAssertEqual(run.requests.count, 1)
-        XCTAssertEqual(run.requests.first?.input.value(atPointer: "/operation"), .string("play_pause"))
+        XCTAssertEqual(run.requests.first?.input.value(atPointer: "/handler"), .string("sendPlayPause"))
     }
 }
 
@@ -217,10 +216,10 @@ extension SpotifyPluginTests {
             XCTAssertTrue(run.requests.isEmpty)
         }
         for (text, number) in [("0", 0), ("100", 100), (" 37 ", 37)] {
-            let services = RecordedHostServices(operations: ["apps.perform": .value(.object(["volume": .number(Double(number))]))])
+            let services = RecordedHostServices(operations: ["apps.runScript": .value(.object(["volume": .number(Double(number))]))])
             let run = helper.run(PluginTestInvocation("spotify.volume", input: .string(text)), of: plugin, answering: services)
             _ = try run.answer()
-            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments/volume"), .number(Double(number)))
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments/0"), .number(Double(number)))
             XCTAssertEqual(run.requests.count, 1)
         }
     }
@@ -230,11 +229,11 @@ extension SpotifyPluginTests {
         let plugin = try PluginUnderTest(packageAt: directory)
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         for failure in [PluginHostServiceError.capabilityDenied(.controlExternalApp),
-                        .appRead(.permissionNeeded), .automationPermissionDenied("Spotify"),
-                        .appRead(.notRunning), .externalAppMissing("Install Spotify"),
+                        .appScriptAvailability(.permissionNeeded), .automationPermissionDenied("Spotify"),
+                        .appScriptAvailability(.notRunning), .externalAppMissing("Install Spotify"),
                         .failed("Spotify request timed out; its effect is unknown")] {
             for command in ["spotify.toggle", "spotify.next", "spotify.volume-up"] {
-                let services = RecordedHostServices(operations: ["apps.perform": .failure(failure)])
+                let services = RecordedHostServices(operations: ["apps.runScript": .failure(failure)])
                 let run = helper.run(PluginTestInvocation(command), of: plugin, answering: services)
                 XCTAssertThrowsError(try run.answer()) { error in
                     XCTAssertEqual((error as? PluginRuntimeError)?.failureCategory, failure.actionFailureCategory)
@@ -243,7 +242,7 @@ extension SpotifyPluginTests {
                 XCTAssertEqual(run.requests.count, 1)
             }
         }
-        let event = PluginViewEvent.operationFinished(id: "ignored", perform: "apps.perform", outcome: .succeeded)
+        let event = PluginViewEvent.operationFinished(id: "ignored", perform: "apps.runScript", outcome: .succeeded)
         let run = helper.run(PluginTestInvocation("spotify.next", event: event), of: plugin, answering: RecordedHostServices())
         let answer = try run.answer()
         XCTAssertNil(answer.toast)
@@ -303,9 +302,9 @@ extension SpotifyPluginTests {
         var actual = 40.0
         var writes: [JSONValue] = []
         let volumeService = RecordedHostServices.Answer.answer { input in
-            if input.value(atPointer: "/operation") == .string("set_volume") {
+            if input.value(atPointer: "/handler") == .string("changeVolume") {
                 writes.append(input)
-                guard case .number(let target)? = input.value(atPointer: "/arguments/volume") else {
+                guard case .number(let target)? = input.value(atPointer: "/arguments/0") else {
                     throw PluginHostServiceError.invalidInput("Expected numeric volume")
                 }
                 actual = target
@@ -313,13 +312,13 @@ extension SpotifyPluginTests {
             return .object(["volume": .number(actual)])
         }
         let first = helper.run(PluginTestInvocation("spotify.mute"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": volumeService], storage: PluginStorage(directory: sandbox)))
+            answering: RecordedHostServices(operations: ["apps.runScript": volumeService], storage: PluginStorage(directory: sandbox)))
         XCTAssertEqual(try first.answer().toast, "Spotify muted.")
         XCTAssertEqual(actual, 0)
         XCTAssertEqual(writes.count, 1)
         helper.retireHelper(of: plugin)
         let second = helper.run(PluginTestInvocation("spotify.mute"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": volumeService], storage: PluginStorage(directory: sandbox)))
+            answering: RecordedHostServices(operations: ["apps.runScript": volumeService], storage: PluginStorage(directory: sandbox)))
         let restored = try second.answer()
         XCTAssertEqual(restored.toast, "Spotify unmuted: 40%.")
         XCTAssertNil(restored.description)
@@ -337,8 +336,8 @@ extension SpotifyPluginTests {
         defer { try? FileManager.default.removeItem(at: sandbox) }
         let storage = PluginStorage(directory: sandbox)
         var actual = 0.0
-        let services = RecordedHostServices(operations: ["apps.perform": .answer { input in
-            if case .number(let target)? = input.value(atPointer: "/arguments/volume") { actual = target }
+        let services = RecordedHostServices(operations: ["apps.runScript": .answer { input in
+            if case .number(let target)? = input.value(atPointer: "/arguments/0") { actual = target }
             return .object(["volume": .number(actual)])
         }], storage: storage)
         let fallback = try helper.run(PluginTestInvocation("spotify.mute"), of: plugin, answering: services).answer()
@@ -356,7 +355,7 @@ extension SpotifyPluginTests {
             let run = helper.run(PluginTestInvocation("spotify.mute"), of: plugin, answering: services)
             XCTAssertEqual(try run.answer().toast, "Spotify unmuted: 50%.")
             XCTAssertEqual(actual, 50)
-            XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/operation") == .string("set_volume") }.count, 1)
+            XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/handler") == .string("changeVolume") }.count, 1)
         }
     }
 
@@ -366,10 +365,10 @@ extension SpotifyPluginTests {
         for malformed in [JSONValue.null, .object([:]), .object(["volume": .number(-1)]), .object(["volume": .number(101)]),
                           .object(["volume": .number(0.5)]), .object(["volume": .string("40")])] {
             let run = helper.run(PluginTestInvocation("spotify.mute"), of: plugin,
-                answering: RecordedHostServices(operations: ["apps.perform": .value(malformed)]))
+                answering: RecordedHostServices(operations: ["apps.runScript": .value(malformed)]))
             XCTAssertEqual(try run.answer().toast, "Spotify volume could not be read. Mute was not changed.")
             XCTAssertEqual(run.requests.count, 1)
-            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/operation"), .string("volume"))
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/handler"), .string("readVolume"))
         }
     }
 
@@ -383,14 +382,14 @@ extension SpotifyPluginTests {
             (40, .null, "Mute sent to Spotify, but the volume could not be confirmed.")
         ] {
             let services = RecordedHostServices(operations: [
-                "apps.perform": .answer { input in input.value(atPointer: "/operation") == .string("volume") ? .object(["volume": .number(Double(initial))]) : observed },
+                "apps.runScript": .answer { input in input.value(atPointer: "/handler") == .string("readVolume") ? .object(["volume": .number(Double(initial))]) : observed },
                 "storage.get": .value(.null), "storage.set": .value(.null)
             ])
             let run = helper.run(PluginTestInvocation("spotify.mute"), of: plugin, answering: services)
             let answer = try run.answer()
             XCTAssertEqual(answer.toast, feedback)
             XCTAssertNil(answer.description)
-            XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/operation") == .string("set_volume") }.count, 1)
+            XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/handler") == .string("changeVolume") }.count, 1)
         }
     }
 
@@ -398,20 +397,20 @@ extension SpotifyPluginTests {
         let plugin = try PluginUnderTest(packageAt: directory)
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let storageFailed = helper.run(PluginTestInvocation("spotify.mute"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": .value(.object(["volume": .number(40)])),
+            answering: RecordedHostServices(operations: ["apps.runScript": .value(.object(["volume": .number(40)])),
                 "storage.set": .failure(.storageLimitExceeded("Storage is full"))]))
         XCTAssertThrowsError(try storageFailed.answer())
-        XCTAssertFalse(storageFailed.requests.contains { $0.input.value(atPointer: "/operation") == .string("set_volume") })
+        XCTAssertFalse(storageFailed.requests.contains { $0.input.value(atPointer: "/handler") == .string("changeVolume") })
         let readFailed = helper.run(PluginTestInvocation("spotify.mute"), of: plugin,
-            answering: RecordedHostServices(operations: ["apps.perform": .value(.object(["volume": .number(0)])),
+            answering: RecordedHostServices(operations: ["apps.runScript": .value(.object(["volume": .number(0)])),
                 "storage.get": .failure(.failed("Storage could not be read"))]))
         XCTAssertThrowsError(try readFailed.answer())
-        XCTAssertFalse(readFailed.requests.contains { $0.input.value(atPointer: "/operation") == .string("set_volume") })
-        for failure in [PluginHostServiceError.appRead(.permissionNeeded), .automationPermissionDenied("Spotify"),
+        XCTAssertFalse(readFailed.requests.contains { $0.input.value(atPointer: "/handler") == .string("changeVolume") })
+        for failure in [PluginHostServiceError.appScriptAvailability(.permissionNeeded), .automationPermissionDenied("Spotify"),
                         .capabilityDenied(.controlExternalApp), .failed("Spotify result unknown")] {
             for failureOnWrite in [false, true] {
-                let services = RecordedHostServices(operations: ["apps.perform": .answer { input in
-                    if !failureOnWrite || input.value(atPointer: "/operation") == .string("set_volume") { throw failure }
+                let services = RecordedHostServices(operations: ["apps.runScript": .answer { input in
+                    if !failureOnWrite || input.value(atPointer: "/handler") == .string("changeVolume") { throw failure }
                     return .object(["volume": .number(40)])
                 }, "storage.set": .value(.null)])
                 let run = helper.run(PluginTestInvocation("spotify.mute"), of: plugin, answering: services)
@@ -419,7 +418,7 @@ extension SpotifyPluginTests {
                     XCTAssertEqual((error as? PluginRuntimeError)?.failureCategory, failure.actionFailureCategory)
                     XCTAssertTrue(String(describing: error).contains(failure.description))
                 }
-                XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/operation") == .string("set_volume") }.count, failureOnWrite ? 1 : 0)
+                XCTAssertEqual(run.requests.filter { $0.input.value(atPointer: "/handler") == .string("changeVolume") }.count, failureOnWrite ? 1 : 0)
             }
         }
     }
@@ -473,11 +472,11 @@ extension SpotifyPluginTests {
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let storageDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: storageDirectory) }
-        let services = RecordedHostServices(operations: ["apps.perform": .answer { input in
-            switch input.value(atPointer: "/operation") {
-            case .string("next_checked"): return .object(["outcome": .string("unconfirmed")])
-            case .string("volume"): return .object(["volume": .number(40)])
-            case .string("set_volume"), .string("adjust_volume"): return .object(["volume": .number(0)])
+        let services = RecordedHostServices(operations: ["apps.runScript": .answer { input in
+            switch input.value(atPointer: "/handler") {
+            case .string("nextTrack"): return .object(["outcome": .string("unconfirmed")])
+            case .string("readVolume"): return .object(["volume": .number(40)])
+            case .string("changeVolume"), .string("adjustVolume"): return .object(["volume": .number(0)])
             default: return .null
             }
         }], storage: PluginStorage(directory: storageDirectory))
@@ -489,7 +488,7 @@ extension SpotifyPluginTests {
             XCTAssertNil(answer.description)
             XCTAssertNil(answer.operation)
             XCTAssertNotNil(answer.toast)
-            for passiveEvent in [PluginViewEvent.operationFinished(id: "ignored", perform: "apps.perform", outcome: .succeeded),
+            for passiveEvent in [PluginViewEvent.operationFinished(id: "ignored", perform: "apps.runScript", outcome: .succeeded),
                                  .sourceDelivered(page: "old-page", source: "playback", sequence: 1, result: .null, failure: nil)] {
                 let passive = helper.run(PluginTestInvocation(command.id.rawValue, input: input, event: passiveEvent), of: plugin, answering: services)
                 let ignored = try passive.answer()
@@ -510,6 +509,12 @@ private func historicalManifestForDataComparison(_ url: URL) throws -> PluginMan
     json.removeValue(forKey: "api_level")
     json.removeValue(forKey: "candidate_contracts")
     json["engines"] = ["spinnet": "^1.0.0"]
+    // Their scope named operation families, which the Host no longer has.
+    json["capability_scopes"] = (json["capability_scopes"] as? [[String: Any]])?.map { scope in
+        scope.merging(["external_apps": (scope["external_apps"] as? [[String: Any]] ?? []).map {
+            ["bundle_id": $0["bundle_id"] ?? "", "name": "Spotify", "scripting": true]
+        }]) { $1 }
+    }
     return try JSONDecoder().decode(PluginManifest.self, from: JSONSerialization.data(withJSONObject: json))
 }
 
@@ -517,20 +522,20 @@ extension SpotifyPluginTests {
     func testShuffleRepeatAndPositionReportWhatSpotifyAnswers() throws {
         let plugin = try PluginUnderTest(packageAt: directory)
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
-        let cases: [(String, String, JSONValue?, JSONValue, String)] = [
-            ("spotify.shuffle", "toggle_shuffle", nil, .object(["shuffling": .bool(true)]), "Spotify shuffle is on."),
-            ("spotify.shuffle", "toggle_shuffle", nil, .object(["shuffling": .bool(false)]), "Spotify shuffle is off."),
-            ("spotify.repeat", "toggle_repeat", nil, .object(["repeating": .bool(true)]), "Spotify repeat is on."),
-            ("spotify.repeat", "toggle_repeat", nil, .object(["repeating": .bool(false)]), "Spotify repeat is off."),
-            ("spotify.forward", "adjust_position", .object(["delta": .number(15)]), .object(["position": .number(65.4)]), "Spotify position: 1:05."),
-            ("spotify.back", "adjust_position", .object(["delta": .number(-15)]), .object(["position": .number(0)]), "Spotify position: 0:00."),
-            ("spotify.shuffle", "toggle_shuffle", nil, .null, "Change sent to Spotify, but it could not be confirmed.")
+        let cases: [(String, String, JSONValue, JSONValue, String)] = [
+            ("spotify.shuffle", "toggleShuffle", .array([]), .object(["shuffling": .bool(true)]), "Spotify shuffle is on."),
+            ("spotify.shuffle", "toggleShuffle", .array([]), .object(["shuffling": .bool(false)]), "Spotify shuffle is off."),
+            ("spotify.repeat", "toggleRepeat", .array([]), .object(["repeating": .bool(true)]), "Spotify repeat is on."),
+            ("spotify.repeat", "toggleRepeat", .array([]), .object(["repeating": .bool(false)]), "Spotify repeat is off."),
+            ("spotify.forward", "adjustPosition", .array([.number(15)]), .object(["position": .number(65.4)]), "Spotify position: 1:05."),
+            ("spotify.back", "adjustPosition", .array([.number(-15)]), .object(["position": .number(0)]), "Spotify position: 0:00."),
+            ("spotify.shuffle", "toggleShuffle", .array([]), .null, "Change sent to Spotify, but it could not be confirmed.")
         ]
         for (command, operation, arguments, result, toast) in cases {
             let run = helper.run(PluginTestInvocation(command), of: plugin,
-                answering: RecordedHostServices(operations: ["apps.perform": .value(result)]))
+                answering: RecordedHostServices(operations: ["apps.runScript": .value(result)]))
             XCTAssertEqual(try run.answer().toast, toast)
-            XCTAssertEqual(run.requests.map { $0.input.value(atPointer: "/operation") }, [.string(operation)])
+            XCTAssertEqual(run.requests.map { $0.input.value(atPointer: "/handler") }, [.string(operation)])
             XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments"), arguments)
         }
     }
@@ -542,9 +547,9 @@ extension SpotifyPluginTests {
         for (link, kind) in [("https://open.spotify.com/track/\(id)?si=abc", "track"), (" https://open.spotify.com/intl-de/album/\(id) ", "album"),
                              ("spotify:playlist:\(id)", "playlist")] {
             let run = helper.run(PluginTestInvocation("spotify.play-link", input: .string(link)), of: plugin,
-                answering: RecordedHostServices(operations: ["apps.perform": .value(.null)]))
+                answering: RecordedHostServices(operations: ["apps.runScript": .value(.null)]))
             XCTAssertEqual(try run.answer().toast, "Link sent to Spotify.")
-            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments/uri"), .string("spotify:\(kind):\(id)"))
+            XCTAssertEqual(run.requests.first?.input.value(atPointer: "/arguments/0"), .string("spotify:\(kind):\(id)"))
         }
         for bad in ["", "Never Gonna Give You Up", "https://example.com/track/\(id)", "https://open.spotify.com/user/\(id)", "spotify:track:short"] {
             let run = helper.run(PluginTestInvocation("spotify.play-link", input: .string(bad)), of: plugin, answering: RecordedHostServices())

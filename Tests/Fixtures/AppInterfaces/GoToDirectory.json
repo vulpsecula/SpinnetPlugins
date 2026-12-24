@@ -1,0 +1,40 @@
+{
+  "bundle_id": "com.apple.finder",
+  "checked_app_version": "27.3",
+  "source": "Finder.app scripting dictionary (sdef) and Finder's View, File and Go menus",
+  "entries": {
+    "Finder window target": {
+      "commands": [
+        "go-to-directory.go"
+      ]
+    },
+    "home": {
+      "commands": [
+        "go-to-directory.go"
+      ]
+    },
+    "startup disk": {
+      "commands": [
+        "go-to-directory.go"
+      ]
+    },
+    "selection": {
+      "commands": [
+        "go-to-directory.copy-path"
+      ]
+    },
+    "insertion location": {
+      "commands": [
+        "go-to-directory.copy-path"
+      ]
+    },
+    "Show or hide the path bar (⌥⌘P)": {
+      "commands": [
+        "go-to-directory.path-bar"
+      ]
+    },
+    "Everything else Finder offers": {
+      "omitted": "The Finder Plugin's own record lists it; this Plugin only goes to a directory and names the current one."
+    }
+  }
+}

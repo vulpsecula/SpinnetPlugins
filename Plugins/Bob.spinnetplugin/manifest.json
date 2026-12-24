@@ -4,10 +4,13 @@
   "id": "com.spinnet.bob",
   "name": "Bob",
   "icon": {"image": "icons/app.png"},
-  "version": "1.3.0",
+  "version": "1.4.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "read_selected_text", "read_current_clipboard"],
   "optional_capabilities": ["read_current_clipboard"],
+  "app_scripts": [
+    {"id": "bob", "file": "scripts/bob.applescript", "bundle_id": "com.hezongyidev.Bob", "launches_app": true}
+  ],
   "capability_scopes": [{
     "capability": "control_external_app",
     "command_ids": [
@@ -30,7 +33,8 @@
     "https_hosts": [],
     "external_apps": [{
       "bundle_id": "com.hezongyidev.Bob",
-      "operation_families": ["translate", "ocr"]
+      "name": "Bob",
+      "scripting": true
     }]
   }, {
     "capability": "read_selected_text",

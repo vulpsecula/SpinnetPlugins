@@ -43,7 +43,7 @@ native keep-awake effects. The System Monitor command reports 1000 fresh native 
 with p50/p95 timings and output sizes. Its normal functional test still checks
 late-answer rejection, physical-memory totals and the output-size bound.
 
-Check Homebrew's nine generated entry scripts and manifest IDs/scripts without
+Check Homebrew's eight generated entry scripts and manifest IDs/scripts without
 writing files. After resolving the pinned dependency, exercise generation and
 schema validation failures and their write boundaries:
 
@@ -101,13 +101,24 @@ CHECK_INSTALLED_APPS=1 swift test --filter AppInterfaceCoverageTests
 For each one reported, read the record's `source` again, add what is new and set
 `checked_app_version`.
 
+## App Scripts
+
+A Plugin controls an App through AppleScript handlers it packages under
+`scripts/` and declares in `app_scripts`; see [App
+Scripts](https://github.com/vulpsecula/Spinnet/blob/main/PluginAPI/reference/app-scripts.md).
+Spinnet's Host knows none of the Apps, so a new one needs no Host change except
+an entry in its list of Official Plugins. `AppScriptPluginTests` compiles every
+packaged script whose App is installed and checks each call against the
+handlers. Recorded answers do not establish what the App does: run every
+Command once in the App before releasing.
+
 ## Writing Plugin text
 
 Write plain, short and specific English for every official Plugin, and ship a
 Simplified Chinese translation with it.
 
 - **Use the tool's own words.** Name Commands and sections after the wrapped App
-  or CLI (for Homebrew: `List`, `Search`, `Outdated`, `Update` and `Upgrade`,
+  or CLI (for Homebrew: `List`, `Outdated`, `Cleanup` and `Autoremove`,
   never an invented `Update Catalog`). Keep one name for an action across its
   Command, button, progress text and result.
 - **Keep Command titles short.** Write titles that stand alone in a Slot under

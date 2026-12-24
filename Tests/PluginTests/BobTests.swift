@@ -5,7 +5,6 @@ import SpinnetPluginTestKit
 
 private enum BobPluginFixture {
     static let bundleID = "com.hezongyidev.Bob"
-    static let operationFamilies = ["translate", "ocr"]
 
     static func load() throws -> PluginPackage {
         try PluginUnderTest(named: "Bob.spinnetplugin").package
@@ -47,56 +46,52 @@ final class BobTests: XCTestCase {
         }
         XCTAssertEqual(
             package.manifest.scope(for: .controlExternalApp)?.externalApps,
-            [.init(bundleID: BobPluginFixture.bundleID, operationFamilies: BobPluginFixture.operationFamilies)]
+            [.init(bundleID: BobPluginFixture.bundleID, name: "Bob", scripting: true)]
         )
-        XCTAssertEqual(ReviewedAppInterface.interface(for: BobPluginFixture.bundleID)?.name, "Bob")
+        XCTAssertTrue(package.manifest.commands.allSatisfy { command in
+            package.manifest.scripts(for: command.id).map(\.launchesApp) == [true]
+        }, "Every Command opens Bob when it is not running")
         XCTAssertTrue(package.manifest.commands.allSatisfy { !$0.id.rawValue.hasPrefix("translator.") })
-    }
-
-    func testHostExplainsAnUnsupportedExternalAppOperationWithoutRemovingItsAction() throws {
-        let command = CommandDeclaration(
-            id: CommandID("other-app.translate"), title: "Translate with another app",
-            execution: .javascript, scriptPath: "translate.js"
-        )
-        let scope = PluginCapabilityScope(
-            capability: .controlExternalApp,
-            commandIDs: [command.id],
-            externalApps: [.init(bundleID: "com.example.translator", operationFamilies: ["translate"])]
-        )
-        let manifest = try PluginManifest(
-            id: PluginID("com.example.external-translation"), name: "External Translation",
-            version: "1.0.0", capabilities: [.controlExternalApp], capabilityScopes: [scope],
-            commands: [command]
-        )
-        let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: manifest.id, pluginVersion: manifest.version,
-                           capability: .controlExternalApp, scope: scope)
-        let registry = PluginRegistry(grantStore: grants, externalAppExists: { _ in true })
-        try registry.register(PluginPackage(rootURL: URL(fileURLWithPath: "/tmp/external-translation.spinnetplugin"),
-                                            manifest: manifest))
-        let action = try ActionConfiguration(id: ActionID("external-translation"), pluginID: manifest.id,
-                                             command: command, input: .null)
-
-        XCTAssertEqual(registry.availability(for: action), .unavailable(.externalAppOperationUnsupported))
-        XCTAssertEqual(action.input, .null)
-        XCTAssertEqual(action.commandID, command.id)
     }
 }
 
 final class BobScriptTests: XCTestCase {
+    /// Answers Bob's documented command as `reply` does, given its request.
+    private func broker(_ grants: PluginCapabilityGrantStore, for package: PluginPackage,
+                        selection: @escaping (Bool) throws -> String,
+                        reply: @escaping (JSONValue) throws -> JSONValue) throws -> CapabilityCheckedHostServiceBroker {
+        let registry = PluginRegistry(grantStore: grants, externalAppExists: { _ in true })
+        try registry.register(package)
+        registries.append(registry)
+        return CapabilityCheckedHostServiceBroker(
+            grantStore: grants,
+            systemPermissionCheck: { _ in true },
+            clipboard: .init(selectedTextProvider: selection, clipboardWriter: { _ in }),
+            externalApps: .init(appScripts: .init(run: { call, source, _ in
+                XCTAssertEqual(call.script.bundleID, "com.hezongyidev.bob")
+                XCTAssertEqual(call.handler, "sendRequest")
+                XCTAssertTrue(source.contains("on sendRequest(payload)"))
+                guard case .string(let payload)? = call.arguments.first, call.arguments.count == 1 else {
+                    throw PluginHostServiceError.invalidInput("Bob takes one JSON text")
+                }
+                return try reply(JSONDecoder().decode(JSONValue.self, from: Data(payload.utf8)))
+            })),
+            pluginRegistry: registry
+        )
+    }
+
+    /// The broker refers to its registry weakly, as the Host owns it.
+    private var registries: [PluginRegistry] = []
+
     func testEachCommandAsksForItsOwnOperationAndBobGetsItsDocumentedJSON() throws {
         let package = try BobPluginFixture.load()
         let grants = PluginCapabilityGrantStore()
         BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
 
-        var sent: [AppleEventRequest] = []
+        var sent: [JSONValue] = []
         var selectedTextReads = 0
-        let broker = CapabilityCheckedHostServiceBroker(
-            grantStore: grants,
-            systemPermissionCheck: { _ in true },
-            clipboard: .init(selectedTextProvider: { _ in selectedTextReads += 1; return "Selected text" }, clipboardWriter: { _ in }),
-            externalApps: .init(appleEventSender: { sent.append($0) })
-        )
+        let broker = try broker(grants, for: package, selection: { _ in selectedTextReads += 1; return "Selected text" },
+                                reply: { sent.append($0); return .string("{}") })
         let supervisor = try PluginTestHelper()
         defer { supervisor.shutdown() }
 
@@ -129,15 +124,12 @@ final class BobScriptTests: XCTestCase {
         XCTAssertEqual(sent.count, operations.count)
         XCTAssertEqual(selectedTextReads, 1, "Only the selection Command reads the selection")
         for (request, operation) in zip(sent, operations) {
-            XCTAssertEqual(request.bundleID, BobPluginFixture.bundleID)
-            XCTAssertEqual(request.handler, "request")
-            let argument = try JSONDecoder().decode(JSONValue.self, from: Data(request.argument.utf8))
             var body: [String: JSONValue] = ["action": .string(operation.1)]
             if operation.1 == "translateText" {
                 body["text"] = .string(operation.0 == "bob.selection_translate" ? "Selected text" : text)
             }
             if operation.0 == "bob.silent_snip_ocr" { body["isSilent"] = .bool(true) }
-            XCTAssertEqual(argument, .object([
+            XCTAssertEqual(request, .object([
                 "path": .string(operation.0.hasSuffix("_ocr") || operation.0 == "bob.show_ocr_window" ? "ocr" : "translate"),
                 "body": .object(body)
             ]))
@@ -152,20 +144,16 @@ final class BobScriptTests: XCTestCase {
         var selection: () throws -> String = { "" }
         var copyFallbackAllowed: [Bool] = []
         var actions: [String] = []
-        let broker = CapabilityCheckedHostServiceBroker(
-            grantStore: grants,
-            systemPermissionCheck: { _ in true },
-            clipboard: .init(selectedTextProvider: { allowingCopyFallback in
-                copyFallbackAllowed.append(allowingCopyFallback)
-                return try selection()
-            }, clipboardWriter: { _ in }),
-            externalApps: .init(appleEventSender: { request in
-                let argument = try JSONDecoder().decode(JSONValue.self, from: Data(request.argument.utf8))
-                guard case .object(let fields) = argument, case .object(let body)? = fields["body"],
-                      case .string(let action)? = body["action"] else { return XCTFail("Unexpected Bob request") }
-                actions.append(action)
-            })
-        )
+        let broker = try broker(grants, for: package, selection: { allowingCopyFallback in
+            copyFallbackAllowed.append(allowingCopyFallback)
+            return try selection()
+        }, reply: { request in
+            guard case .string(let action)? = request.value(atPointer: "/body/action") else {
+                throw PluginHostServiceError.invalidInput("Unexpected Bob request")
+            }
+            actions.append(action)
+            return .string("{}")
+        })
         let supervisor = try PluginTestHelper()
         defer { supervisor.shutdown() }
         let command = try XCTUnwrap(package.manifest.commands.first { $0.id.rawValue == "bob.selection_translate" })
@@ -188,30 +176,37 @@ final class BobScriptTests: XCTestCase {
         XCTAssertEqual(copyFallbackAllowed.last, true, "The clipboard grant lets the read fall back to a copy")
     }
 
-    /// Selected text over the budget is refused before Bob is contacted, as
-    /// the configured text of Translate Configured Text is.
-    func testTextOverTheBudgetFailsTheActionWithoutContactingBob() throws {
-        let package = try BobPluginFixture.load()
-        let grants = PluginCapabilityGrantStore()
-        BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
-        var sent: [AppleEventRequest] = []
-        let broker = CapabilityCheckedHostServiceBroker(
-            grantStore: grants,
-            systemPermissionCheck: { _ in true },
-            clipboard: .init(selectedTextProvider: { _ in String(repeating: "a", count: ExternalAppBudgets.maximumRequestTextBytes + 1) }, clipboardWriter: { _ in }),
-            externalApps: .init(appleEventSender: { sent.append($0) })
-        )
+    /// Bob takes at most 128 KiB of text; longer text is not sent at all.
+    func testTextOverTheBudgetSaysSoWithoutContactingBob() throws {
         let plugin = try PluginUnderTest(named: "Bob.spinnetplugin")
         let helper = try PluginTestHelper()
         defer { helper.shutdown() }
-
-        let run = helper.run(PluginTestInvocation("bob.selection_translate"), of: plugin, answering: broker)
-
-        XCTAssertThrowsError(try run.result.get()) { error in
-            XCTAssertEqual(error as? PluginRuntimeError,
-                           .hostServiceFailed("Host Service input is invalid: Bob translateText needs nonempty text up to 128 KiB"))
+        for (text, toast) in [(String(repeating: "é", count: 64 * 1024), nil),
+                              (String(repeating: "é", count: 64 * 1024) + "a", "Bob can translate up to 128 KiB of text at once.")] {
+            let run = helper.run(PluginTestInvocation("bob.selection_translate"), of: plugin, answering: RecordedHostServices(
+                operations: ["selection.readText": .value(.string(text)), "apps.runScript": .value(.string("{}"))]))
+            XCTAssertEqual(try run.answer().toast, toast)
+            XCTAssertEqual(run.requests.contains { $0.operation == "apps.runScript" }, toast == nil)
         }
-        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func testBobsOwnRefusalsTellTheUserWhatToDo() throws {
+        let plugin = try PluginUnderTest(named: "Bob.spinnetplugin")
+        let helper = try PluginTestHelper()
+        defer { helper.shutdown() }
+        let outdated = "This Bob version does not support the requested operation; update Bob and try again"
+        let cases: [(RecordedHostServices.Answer, String?)] = [
+            (.value(.string("{}")), nil), (.value(.null), nil), (.value(.string("not JSON")), nil),
+            (.failure(.appScriptFailed(number: -1708, message: "doesn't understand")), outdated),
+            (.value(.string(#"{"error":{"code":"invalidParameter","message":"action"}}"#)), outdated),
+            (.value(.string(#"{"error":{"code":"other","message":"Busy"}}"#)), "Bob rejected the request: Busy"),
+            (.value(.string(#"{"error":{}}"#)), "Bob did not accept the request")
+        ]
+        for (answer, toast) in cases {
+            let run = helper.run(PluginTestInvocation("bob.input_translate"), of: plugin,
+                                 answering: RecordedHostServices(operations: ["apps.runScript": answer]))
+            XCTAssertEqual(try run.answer().toast, toast)
+        }
     }
 
     func testBobFailuresRemainDistinctThroughThePluginHelper() throws {
@@ -219,12 +214,7 @@ final class BobScriptTests: XCTestCase {
         let grants = PluginCapabilityGrantStore()
         BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
         var nextError: PluginHostServiceError = .automationPermissionDenied("Bob")
-        let broker = CapabilityCheckedHostServiceBroker(
-            grantStore: grants,
-            systemPermissionCheck: { _ in true },
-            clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
-            externalApps: .init(appleEventSender: { _ in throw nextError })
-        )
+        let broker = try broker(grants, for: package, selection: { _ in "" }, reply: { _ in throw nextError })
         let supervisor = try PluginTestHelper()
         defer { supervisor.shutdown() }
         let command = try XCTUnwrap(package.manifest.commands.first { $0.id.rawValue == "bob.selection_translate" })
@@ -234,11 +224,7 @@ final class BobScriptTests: XCTestCase {
             (.automationPermissionDenied("Bob"), .automationPermissionDenied,
              "Allow Spinnet to control Bob in System Settings > Privacy & Security > Automation, then try again"),
             (.externalAppMissing("Install Bob to use Bob Commands"),
-             .externalAppMissing, "Install Bob to use Bob Commands"),
-            (.externalAppOperationUnsupported(
-                "This Bob version does not support the requested operation; update Bob and try again"
-            ), .externalAppOperationUnsupported,
-             "This Bob version does not support the requested operation; update Bob and try again")
+             .externalAppMissing, "Install Bob to use Bob Commands")
         ]
 
         for (hostError, category, message) in failures {

@@ -5,7 +5,7 @@ let package = Package(
     name: "SpinnetPlugins",
     platforms: [.macOS(.v13)],
     dependencies: [
-        .package(url: "https://github.com/vulpsecula/Spinnet.git", revision: "b4feb69277eb6f50aa469c4266c3dffc72e13ca8")
+        .package(url: "https://github.com/vulpsecula/Spinnet.git", revision: "292a6b54250cac6e6626fb3b2fb0b851aa58f0b7")
     ],
     targets: [
         .testTarget(name: "PluginTests", dependencies: [
