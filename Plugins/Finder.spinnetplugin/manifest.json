@@ -8,7 +8,7 @@
   "icon": {
     "image": "icons/app.png"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "update_source": {
     "github": "vulpsecula/SpinnetPlugins"
   },
@@ -80,6 +80,7 @@
       "finder.new-folder",
       "finder.get-info",
       "finder.quick-look",
+      "finder.path-bar",
       "finder.hidden-files"
     ],
     "default_inputs": {
@@ -93,7 +94,7 @@
         "symbol": "point.topleft.down.curvedto.point.bottomright.up"
       },
       "title": "Copy Path",
-      "description": "Copies the full path of each selected item, one per line.",
+      "description": "Copies the full path of each selected item, one per line, or of the current folder when nothing is selected.",
       "execution": "javascript",
       "is_configurable": false,
       "script": "actions.js"
@@ -192,6 +193,25 @@
         "key": "Y",
         "modifiers": [
           "command"
+        ],
+        "bundle_id": "com.apple.finder"
+      }
+    },
+    {
+      "id": "finder.path-bar",
+      "icon": {
+        "symbol": "rectangle.bottomthird.inset.filled"
+      },
+      "title": "Show / Hide Path Bar",
+      "description": "Shows or hides the path bar at the bottom of Finder windows.",
+      "execution": "host",
+      "is_configurable": false,
+      "host_command": "keyboard.press",
+      "input": {
+        "key": "P",
+        "modifiers": [
+          "command",
+          "option"
         ],
         "bundle_id": "com.apple.finder"
       }

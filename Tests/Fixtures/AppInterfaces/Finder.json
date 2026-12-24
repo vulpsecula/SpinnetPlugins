@@ -12,6 +12,7 @@
     },
     "insertion location": {
       "commands": [
+        "finder.copy-path",
         "finder.open-in-terminal"
       ]
     },
@@ -117,7 +118,9 @@
       "omitted": "Handles documents and objects of the scripting dictionary itself, not something a Menu Item would do."
     },
     "Show or hide the path bar (⌥⌘P)": {
-      "omitted": "The Go to Directory Plugin has it."
+      "commands": [
+        "finder.path-bar"
+      ]
     }
   }
 }

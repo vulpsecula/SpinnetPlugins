@@ -18,23 +18,8 @@
         "go-to-directory.go"
       ]
     },
-    "selection": {
-      "commands": [
-        "go-to-directory.copy-path"
-      ]
-    },
-    "insertion location": {
-      "commands": [
-        "go-to-directory.copy-path"
-      ]
-    },
-    "Show or hide the path bar (⌥⌘P)": {
-      "commands": [
-        "go-to-directory.path-bar"
-      ]
-    },
     "Everything else Finder offers": {
-      "omitted": "The Finder Plugin's own record lists it; this Plugin only goes to a directory and names the current one."
+      "omitted": "The Finder Plugin's own record lists it; this Plugin only goes to a directory."
     }
   }
 }

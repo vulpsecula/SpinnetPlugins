@@ -9,25 +9,30 @@
     return path.length > 1 ? path.replace(/\/$/, "") : path;
   };
   const selectedPaths = () => run("selectedLinks").map(pathOf).filter(Boolean);
+  const currentFolder = () => pathOf(run("currentFolderLink"));
   const nothingSelected = () => spinnet.ui.toast(t("Nothing is selected in Finder."));
+  const noFolder = () => spinnet.ui.toast(t("This Finder window shows no folder."));
   // An App is a path from the App picker, or a bundle identifier.
   const chosenApp = typeof input === "string" ? input.trim() : "";
 
   switch (commandID) {
-    case "finder.copy-path":
+    case "finder.copy-path": {
+      const selected = selectedPaths();
+      const paths = selected.length ? selected : [currentFolder()].filter(Boolean);
+      if (!paths.length) return noFolder();
+      spinnet.clipboard.write({text: paths.join("\n")});
+      return spinnet.ui.toast(paths.length === 1 ? t("Path copied.") : t("{count} paths copied.", {count: paths.length}));
+    }
     case "finder.copy-name": {
-      const paths = selectedPaths();
-      if (!paths.length) return nothingSelected();
-      const names = commandID === "finder.copy-name";
       // Finder shows a slash where the file system stores a colon.
-      const lines = names ? paths.map(path => path.split("/").pop().replace(/:/g, "/") || path) : paths;
-      spinnet.clipboard.write({text: lines.join("\n")});
-      if (names) return spinnet.ui.toast(lines.length === 1 ? t("Name copied.") : t("{count} names copied.", {count: lines.length}));
-      return spinnet.ui.toast(lines.length === 1 ? t("Path copied.") : t("{count} paths copied.", {count: lines.length}));
+      const names = selectedPaths().map(path => path.split("/").pop().replace(/:/g, "/") || path);
+      if (!names.length) return nothingSelected();
+      spinnet.clipboard.write({text: names.join("\n")});
+      return spinnet.ui.toast(names.length === 1 ? t("Name copied.") : t("{count} names copied.", {count: names.length}));
     }
     case "finder.open-in-terminal": {
-      const folder = pathOf(run("currentFolderLink"));
-      if (!folder) return spinnet.ui.toast(t("This Finder window shows no folder."));
+      const folder = currentFolder();
+      if (!folder) return noFolder();
       spinnet.open.path({path: folder, application: chosenApp || "com.apple.Terminal"});
       return null;
     }

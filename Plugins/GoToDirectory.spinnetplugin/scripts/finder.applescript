@@ -33,27 +33,3 @@ on showFolder(diskName, folderNames)
 	end timeout
 	return true
 end showFolder
-
-on selectedLinks()
-	set links to {}
-	with timeout of 3 seconds
-		tell application id "com.apple.finder"
-			repeat with anItem in (get selection)
-				set end of links to URL of anItem
-			end repeat
-		end tell
-	end timeout
-	return links
-end selectedLinks
-
--- The front window's folder, or the desktop. Windows such as Computer show no
--- folder.
-on currentFolderLink()
-	try
-		with timeout of 3 seconds
-			tell application id "com.apple.finder" to return URL of (get insertion location)
-		end timeout
-	on error number -1728
-		return missing value
-	end try
-end currentFolderLink

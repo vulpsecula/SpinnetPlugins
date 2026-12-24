@@ -8,15 +8,14 @@
   "icon": {
     "symbol": "arrowshape.turn.up.right"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "update_source": {
     "github": "vulpsecula/SpinnetPlugins"
   },
   "capabilities": [
     "control_external_app",
     "navigate_file_panels",
-    "open_local_path",
-    "write_clipboard"
+    "open_local_path"
   ],
   "app_scripts": [
     {
@@ -30,8 +29,7 @@
     {
       "capability": "control_external_app",
       "command_ids": [
-        "go-to-directory.go",
-        "go-to-directory.copy-path"
+        "go-to-directory.go"
       ],
       "data_types": [],
       "includes_existing_host_data": false,
@@ -63,31 +61,12 @@
       "includes_existing_host_data": false,
       "https_hosts": [],
       "external_apps": []
-    },
-    {
-      "capability": "write_clipboard",
-      "command_ids": [
-        "go-to-directory.copy-path"
-      ],
-      "data_types": [
-        "text"
-      ],
-      "includes_existing_host_data": false,
-      "https_hosts": [],
-      "external_apps": []
     }
   ],
   "preset": {
-    "readiness": "ready_to_use",
+    "readiness": "setup_required",
     "is_configurable": true,
-    "default_primary_command_id": "go-to-directory.go",
-    "default_alternate_command_ids": [
-      "go-to-directory.copy-path",
-      "go-to-directory.path-bar"
-    ],
-    "default_inputs": {
-      "go-to-directory.go": "~/Downloads"
-    }
+    "default_primary_command_id": "go-to-directory.go"
   },
   "commands": [
     {
@@ -103,37 +82,7 @@
       "configuration_field": {
         "kind": "folder",
         "title": "Directory",
-        "placeholder": "~/Downloads"
-      }
-    },
-    {
-      "id": "go-to-directory.copy-path",
-      "icon": {
-        "symbol": "point.topleft.down.curvedto.point.bottomright.up"
-      },
-      "title": "Copy File Path",
-      "description": "Copies the full path of each selected file, or of the current folder when nothing is selected.",
-      "execution": "javascript",
-      "is_configurable": false,
-      "script": "actions.js"
-    },
-    {
-      "id": "go-to-directory.path-bar",
-      "icon": {
-        "symbol": "rectangle.bottomthird.inset.filled"
-      },
-      "title": "Show Current Path in Finder",
-      "description": "Shows or hides the path bar at the bottom of Finder windows.",
-      "execution": "host",
-      "is_configurable": false,
-      "host_command": "keyboard.press",
-      "input": {
-        "key": "P",
-        "modifiers": [
-          "command",
-          "option"
-        ],
-        "bundle_id": "com.apple.finder"
+        "placeholder": "Directory path"
       }
     }
   ]

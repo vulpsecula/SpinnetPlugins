@@ -77,12 +77,23 @@ final class AppScriptPluginTests: XCTestCase {
         XCTAssertEqual(root.toast, "Path copied.")
     }
 
-    func testFinderWithNothingSelectedLeavesTheClipboardAlone() throws {
-        for command in ["finder.copy-path", "finder.copy-name"] {
-            let result = try run(command, of: "Finder") { _, _ in .array([]) }
-            XCTAssertEqual(result.toast, "Nothing is selected in Finder.")
-            XCTAssertNil(written(result.requests))
+    func testCopyPathFallsBackToTheCurrentFolder() throws {
+        func copy(_ selection: [String], folder: JSONValue) throws -> (JSONValue?, String?) {
+            let result = try run("finder.copy-path", of: "Finder") { handler, _ in
+                handler == "selectedLinks" ? .array(selection.map(JSONValue.string)) : folder
+            }
+            return (written(result.requests), result.toast)
         }
+        let folder = JSONValue.string("file:///Users/me/My%20Work/")
+        XCTAssertTrue(try copy(["file:///a.txt", "file:///b/"], folder: folder) == (.string("/a.txt\n/b"), "2 paths copied."))
+        XCTAssertTrue(try copy([], folder: folder) == (.string("/Users/me/My Work"), "Path copied."))
+        XCTAssertTrue(try copy([], folder: .null) == (nil, "This Finder window shows no folder."))
+    }
+
+    func testFinderWithNothingSelectedLeavesTheClipboardAlone() throws {
+        let name = try run("finder.copy-name", of: "Finder") { _, _ in .array([]) }
+        XCTAssertEqual(name.toast, "Nothing is selected in Finder.")
+        XCTAssertNil(written(name.requests))
         let open = try run("finder.open-with", input: .string("/Applications/iTerm.app"), of: "Finder") { _, _ in .array([]) }
         XCTAssertEqual(open.toast, "Nothing is selected in Finder.")
     }
@@ -110,6 +121,15 @@ final class AppScriptPluginTests: XCTestCase {
     }
 
     // MARK: Go to Directory
+
+    /// Going somewhere is all it does, and only the user knows where: the
+    /// Library asks for the directory before the Menu Item is added.
+    func testGoToDirectoryIsOneCommandThatNeedsItsDirectoryFirst() throws {
+        let manifest = try PluginUnderTest(named: "GoToDirectory.spinnetplugin").manifest
+        XCTAssertEqual(manifest.commands.map(\.id.rawValue), ["go-to-directory.go"])
+        XCTAssertEqual(manifest.preset.readiness, .setupRequired)
+        XCTAssertTrue(manifest.preset.defaultInputs.isEmpty)
+    }
 
     /// Finder is given names, never a path: `~` and disks have their own
     /// start, and a stored colon is a slash in Finder.
@@ -153,19 +173,6 @@ final class AppScriptPluginTests: XCTestCase {
             let result = try run("go-to-directory.go", input: input, of: "GoToDirectory") { _, _ in XCTFail("Nowhere to go"); return .null }
             XCTAssertEqual(result.toast, toast)
         }
-    }
-
-    func testCopyFilePathFallsBackToTheCurrentFolder() throws {
-        func copy(_ selection: [String], folder: JSONValue) throws -> (JSONValue?, String?) {
-            let result = try run("go-to-directory.copy-path", of: "GoToDirectory") { handler, _ in
-                handler == "selectedLinks" ? .array(selection.map(JSONValue.string)) : folder
-            }
-            return (written(result.requests), result.toast)
-        }
-        let folder = JSONValue.string("file:///Users/me/My%20Work/")
-        XCTAssertTrue(try copy(["file:///a.txt", "file:///b/"], folder: folder) == (.string("/a.txt\n/b"), "2 paths copied."))
-        XCTAssertTrue(try copy([], folder: folder) == (.string("/Users/me/My Work"), "Path copied."))
-        XCTAssertTrue(try copy([], folder: .null) == (nil, "This Finder window shows no folder."))
     }
 
     // MARK: Browsers
@@ -274,7 +281,7 @@ final class AppScriptPluginTests: XCTestCase {
 
     /// A shortcut pressed for one App must never reach another.
     func testShortcutsOfAnAppPluginAreBoundToItsApp() throws {
-        for (name, bundleID) in [("Finder", "com.apple.finder"), ("GoToDirectory", "com.apple.finder"), ("GoogleChrome", "com.google.Chrome"), ("Safari", "com.apple.Safari")] {
+        for (name, bundleID) in [("Finder", "com.apple.finder"), ("GoogleChrome", "com.google.Chrome"), ("Safari", "com.apple.Safari")] {
             let directory = try PluginUnderTest(named: name + ".spinnetplugin").package.rootURL
             let manifest = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: directory.appendingPathComponent("manifest.json")))
             guard case .array(let commands)? = manifest.value(atPointer: "/commands") else { return XCTFail("No Commands") }

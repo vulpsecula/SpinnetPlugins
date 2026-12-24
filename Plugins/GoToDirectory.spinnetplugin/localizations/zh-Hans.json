@@ -2,14 +2,7 @@
   "Go to Directory": "前往目录",
   "Shows the directory you choose in the Open or Save panel in front, or else in the front Finder window.": "在最前面的“打开”或“存储”窗口中显示你选择的目录；没有这类窗口时，在访达窗口中显示。",
   "Directory": "目录",
-  "~/Downloads": "~/Downloads",
-  "Copy File Path": "拷贝文件路径",
-  "Copies the full path of each selected file, or of the current folder when nothing is selected.": "拷贝每个所选文件的完整路径；没有选中文件时，拷贝当前文件夹的路径。",
-  "Show Current Path in Finder": "在访达中显示当前路径",
-  "Shows or hides the path bar at the bottom of Finder windows.": "显示或隐藏访达窗口底部的路径栏。",
+  "Directory path": "目录路径",
   "Choose a directory for Go to Directory first.": "请先为“前往目录”选择一个目录。",
-  "The directory must be a full path or start with ~/.": "目录必须是完整路径，或以 ~/ 开头。",
-  "This Finder window shows no folder.": "这个访达窗口没有对应的文件夹。",
-  "Path copied.": "路径已拷贝。",
-  "{count} paths copied.": "已拷贝 {count} 个路径。"
+  "The directory must be a full path or start with ~/.": "目录必须是完整路径，或以 ~/ 开头。"
 }
