@@ -12,7 +12,7 @@
   "Opens the selected items in the App you choose.": "用你选择的 App 打开所选项目。",
   "App": "App",
   "App path or bundle identifier": "App 路径或标识符",
-  "Enclosing Folder": "返回上层文件夹",
+  "Go Up One Folder": "返回上一级",
   "Goes up to the folder that contains the current one.": "返回包含当前文件夹的上一层文件夹。",
   "New Folder": "新建文件夹",
   "Makes a folder in the current folder, ready to name.": "在当前文件夹中新建文件夹，可直接命名。",

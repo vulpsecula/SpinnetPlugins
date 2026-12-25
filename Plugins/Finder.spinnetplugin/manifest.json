@@ -153,7 +153,7 @@
       "icon": {
         "symbol": "arrow.turn.left.up"
       },
-      "title": "Enclosing Folder",
+      "title": "Go Up One Folder",
       "description": "Goes up to the folder that contains the current one.",
       "execution": "host",
       "is_configurable": false,
