@@ -53,17 +53,18 @@ extension SystemMonitorTests {
         let answer = try helper.run(PluginTestInvocation("monitor.show"), of: plugin, answering: RecordedHostServices()).result.get()
         return try XCTUnwrap(answer.value(atPointer: "/page"))
     }
-    func testDeniedAndRevokedAuthorityNeverContinuesRefreshing() throws {
+    func testMetricsRefreshOnlyWhileTheUsersAgreementStands() throws {
         let plugin = try PluginUnderTest(named: "SystemMonitor.spinnetplugin")
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let page = try loadedPage(plugin, helper)
-        let sources = try RecordedHostSources(of: plugin, for: PluginTestInvocation("monitor.show"), deniedCapabilities: [.readSystemStatus], operations: ["system.metrics": .value(.object(["cpu": .object(["busy": .number(0.5)])]))])
+        let sources = try RecordedHostSources(of: plugin, for: PluginTestInvocation("monitor.show"), operations: ["system.metrics": .value(.object(["cpu": .object(["busy": .number(0.5)])]))])
+        sources.grants.removeConsent(for: plugin.manifest.id)
         try sources.present(page); sources.setVisible(true)
         XCTAssertTrue(try XCTUnwrap(sources.shown("cpu-value")).text.contains("read_system_status"))
-        sources.grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version, capability: .readSystemStatus, scope: plugin.manifest.scope(for: .readSystemStatus))
+        sources.grants.agree(to: plugin.manifest)
         sources.authorityChanged(); sources.advance(by: 1)
         XCTAssertEqual(sources.shown("cpu-value", locale: Locale(identifier:"en_US"))?.text, "50%")
-        sources.grants.setDecision(.denied, for: plugin.manifest.id, pluginVersion: plugin.manifest.version, capability: .readSystemStatus, scope: plugin.manifest.scope(for: .readSystemStatus))
+        sources.grants.removeConsent(for: plugin.manifest.id)
         // The native Host ends the View Session synchronously on revocation;
         // this test also checks that the adapter re-authorizes before any read.
         sources.advance(by: 1)
@@ -79,12 +80,12 @@ extension SystemMonitorTests {
         let page = try PluginPage(parsing: loadedPage(plugin, helper), permits: helper.contracts.permitting(plugin.manifest))
         let action = try plugin.action(for: PluginTestInvocation("monitor.show"))
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version, capability: .readSystemStatus, scope: plugin.manifest.scope(for: .readSystemStatus))
+        grants.agree(to: plugin.manifest)
         let registry = PluginRegistry(grantStore: grants); try registry.register(plugin.package)
         let broker = CapabilityCheckedHostServiceBroker(
             grantStore: grants,
             systemPermissionCheck: { _ in XCTFail("No System Permission applies"); return false },
-            clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in })
+            clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in })
         )
         let adapter = broker.systemMetricsSourceAdapter(using: registry)
         var background: [() -> Void] = [], finishes: [() -> Void] = [], timers: [() -> Void] = []
@@ -136,7 +137,7 @@ extension SystemMonitorTests {
 }
 
 extension SystemMonitorTests {
-    func testNormalInstallationRequestsTheSameGrantAsAnyExternalPlugin() throws {
+    func testNormalInstallationAsksForTheSameAccessAsAnyExternalPlugin() throws {
         let source = try PluginUnderTest(named: "SystemMonitor.spinnetplugin")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -144,14 +145,14 @@ extension SystemMonitorTests {
         let installer = PluginInstallationStore(directory: directory, registry: registry, grants: grants, persistGrants: {})
         let review = try installer.review(source.package.rootURL)
         XCTAssertEqual(review.requestedAccess, [.readSystemStatus])
-        try installer.install(from: source.package.rootURL)
+        XCTAssertThrowsError(try installer.install(from: source.package.rootURL))
+        try installer.install(from: source.package.rootURL, agreedTo: review)
         let package = try XCTUnwrap(registry.package(for: source.manifest.id))
         for filename in ["manifest.json", "monitor.js"] {
             XCTAssertEqual(try Data(contentsOf: source.package.rootURL.appendingPathComponent(filename)),
                 try Data(contentsOf: package.rootURL.appendingPathComponent(filename)))
         }
-        XCTAssertEqual(grants.decision(for: source.manifest.id, pluginVersion: source.manifest.version,
-            capability: .readSystemStatus, scope: source.manifest.scope(for: .readSystemStatus)), .notDetermined)
+        XCTAssertEqual(grants.missing(in: package.manifest), [])
         let helper = try PluginTestHelper(); defer { helper.shutdown() }
         let plugin = try PluginUnderTest(packageAt: package.rootURL)
         let page = PluginTestPage("monitor.show", of: plugin, helper: helper)

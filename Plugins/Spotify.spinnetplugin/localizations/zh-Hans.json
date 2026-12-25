@@ -53,5 +53,6 @@
   "Spotify repeat is off.": "Spotify 循环播放已关闭。",
   "Spotify position: {time}.": "Spotify 播放位置：{time}。",
   "Play Link needs a link copied from Spotify.": "“播放链接”需要从 Spotify 拷贝的链接。",
-  "Link sent to Spotify.": "已向 Spotify 发送链接。"
+  "Link sent to Spotify.": "已向 Spotify 发送链接。",
+  "Controls playback, volume, shuffle and repeat, and plays the link you set.": "控制播放、音量、随机播放和循环播放，并播放你设置的链接。"
 }

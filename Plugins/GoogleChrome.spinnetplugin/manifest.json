@@ -4,9 +4,14 @@
   "id": "com.spinnet.google-chrome",
   "name": "Google Chrome",
   "icon": {"image": "icons/app.png"},
-  "version": "1.0.0",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "write_clipboard", "open_url"],
+  "capability_purposes": {
+    "control_external_app": "Reads the current page's title and address, opens tabs and windows, reloads, and goes back and forward.",
+    "write_clipboard": "Copies the link of the current page.",
+    "open_url": "Opens the current page in the browser you choose."
+  },
   "app_scripts": [
     {"id": "chrome", "file": "scripts/chrome.applescript", "bundle_id": "com.google.Chrome", "command_ids": ["chrome.copy-link", "chrome.copy-markdown-link", "chrome.open-in-browser", "chrome.duplicate-tab", "chrome.reload", "chrome.back", "chrome.forward"], "launches_app": false},
     {"id": "chrome-open", "file": "scripts/chrome.applescript", "bundle_id": "com.google.Chrome", "command_ids": ["chrome.new-tab", "chrome.new-incognito-window"], "launches_app": true}

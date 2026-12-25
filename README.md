@@ -86,8 +86,9 @@ onboarding. Emoji remains an external proof workload.
 ## Covering an App's actions
 
 A Plugin offers only the Commands its manifest declares; Spinnet does not read
-an App's actions. A Plugin with `control_external_app` therefore keeps a record
-in `Tests/Fixtures/AppInterfaces/<Package>.json` of every entry point the App
+an App's actions. A Plugin with `control_external_app` or `open_app_links`
+therefore keeps a record in
+`Tests/Fixtures/AppInterfaces/<Package>.json` of every entry point the App
 documents (URL scheme, scripting dictionary or automation guide). Give each one
 its `commands`, or the reason it is `omitted`. `swift test` fails on a missing
 record, an entry with neither, or a Command the record does not name.
@@ -123,6 +124,12 @@ Simplified Chinese translation with it.
   Command, button, progress text and result.
 - **Keep Command titles short.** Write titles that stand alone in a Slot under
   the Plugin's icon, without repeating the Plugin's name.
+- **Say what each permission is for.** People agree to all of a Plugin's access
+  at once and few read it closely, so give every Capability one sentence in
+  `capability_purposes`: what this Plugin does with it, in words they know from
+  its Commands ("Copies the paths or names of the selected items."). Say what
+  happens, never that it is allowed or needed, and declare nothing a Command
+  does not use.
 - **Hide implementation terms.** Say "Spinnet", never "the Host", and keep
   internal names out of text people read.
 - **Reserve `…` for extra input.** End a button or menu item with `…` only when

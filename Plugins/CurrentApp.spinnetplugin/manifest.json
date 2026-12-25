@@ -4,9 +4,13 @@
   "id": "com.spinnet.probe.current-app",
   "name": "Current App",
   "icon": {"symbol": "macwindow"},
-  "version": "2.1.0",
+  "version": "2.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_frontmost_app", "quit_frontmost_app"],
+  "capability_purposes": {
+    "read_frontmost_app": "Shows which App is in front and what you can do with it.",
+    "quit_frontmost_app": "Closes the App's window, quits it or force quits it, when you choose to."
+  },
   "preset": {
     "readiness": "ready_to_use",
     "is_configurable": true,

@@ -26,5 +26,7 @@
   "Choose a browser for Open in Another Browser first.": "请先为“在其他浏览器中打开”选择浏览器。",
   "Only web pages can open in another browser.": "只有网页可以在其他浏览器中打开。",
   "New Incognito Window": "新建无痕窗口",
-  "Opens a new Incognito window.": "打开新的无痕窗口。"
+  "Opens a new Incognito window.": "打开新的无痕窗口。",
+  "Reads the current page's title and address, opens tabs and windows, reloads, and goes back and forward.": "读取当前网页的标题和地址，打开标签页和窗口，以及重新载入、后退和前进。",
+  "Copies the link of the current page.": "拷贝当前网页的链接。"
 }

@@ -4,10 +4,13 @@
   "id": "com.spinnet.bob",
   "name": "Bob",
   "icon": {"image": "icons/app.png"},
-  "version": "1.4.0",
+  "version": "1.5.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
-  "capabilities": ["control_external_app", "read_selected_text", "read_current_clipboard"],
-  "optional_capabilities": ["read_current_clipboard"],
+  "capabilities": ["control_external_app", "read_selected_text"],
+  "capability_purposes": {
+    "control_external_app": "Has Bob translate text, recognize text in images and show its windows.",
+    "read_selected_text": "Gives Bob the text you selected, for Translate Selection."
+  },
   "app_scripts": [
     {"id": "bob", "file": "scripts/bob.applescript", "bundle_id": "com.hezongyidev.Bob", "launches_app": true}
   ],
@@ -38,10 +41,6 @@
     }]
   }, {
     "capability": "read_selected_text",
-    "command_ids": ["bob.selection_translate"],
-    "data_types": ["text"], "includes_existing_host_data": false, "https_hosts": [], "external_apps": []
-  }, {
-    "capability": "read_current_clipboard",
     "command_ids": ["bob.selection_translate"],
     "data_types": ["text"], "includes_existing_host_data": false, "https_hosts": [], "external_apps": []
   }],

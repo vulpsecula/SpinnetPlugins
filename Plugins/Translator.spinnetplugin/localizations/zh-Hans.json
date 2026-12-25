@@ -55,5 +55,8 @@
   "Translate": "翻译",
   "Text": "文本",
   "Text to translate": "要翻译的文本",
-  "The text is too long to translate at once. Select a shorter part.": "文本过长，无法一次翻译，改选较短的一段。"
+  "The text is too long to translate at once. Select a shorter part.": "文本过长，无法一次翻译，改选较短的一段。",
+  "Translates the text you selected.": "翻译所选文本。",
+  "Translates the text on the clipboard.": "翻译剪贴板中的文本。",
+  "Sends the text to the translation sources you turned on and gets the translations back.": "把文本发送给你启用的翻译源，并取回译文。"
 }

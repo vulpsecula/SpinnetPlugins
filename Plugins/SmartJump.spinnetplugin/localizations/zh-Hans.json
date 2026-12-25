@@ -31,5 +31,9 @@
   "Copy Result": "拷贝结果",
   "Enter text to jump.": "输入文本以跳转。",
   "There is no calculation result to copy.": "没有可拷贝的计算结果。",
-  "Copied": "已拷贝"
+  "Copied": "已拷贝",
+  "Looks for a link, path, calculation or search words in the text you selected.": "从所选文本中找出链接、路径、算式或搜索内容。",
+  "Opens the link it finds, or searches the web for the text.": "打开找到的链接，或在网上搜索这段文本。",
+  "Copies the result of a calculation.": "拷贝算式的计算结果。",
+  "Opens the file or folder whose path it finds.": "打开找到的路径对应的文件或文件夹。"
 }

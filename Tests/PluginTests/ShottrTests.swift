@@ -12,13 +12,7 @@ private enum ShottrPluginFixture {
 
     static func granted(_ package: PluginPackage) -> PluginCapabilityGrantStore {
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(
-            .granted,
-            for: package.manifest.id,
-            pluginVersion: package.manifest.version,
-            capability: .controlExternalApp,
-            scope: package.manifest.scope(for: .controlExternalApp)
-        )
+        grants.agree(to: package.manifest)
         return grants
     }
 
@@ -36,7 +30,7 @@ private enum ShottrPluginFixture {
                 XCTFail("Shottr deep links must not request \(permission.rawValue)")
                 return false
             },
-            clipboard: .init(selectedTextProvider: { _ in XCTFail("Shottr must not read selected text"); return "" }, clipboardWriter: { _ in XCTFail("Shottr must not use Spinnet's clipboard access") }),
+            clipboard: .init(selectedTextProvider: { XCTFail("Shottr must not read selected text"); return "" }, clipboardWriter: { _ in XCTFail("Shottr must not use Spinnet's clipboard access") }),
             externalApps: .init(deepLinkOpener: open)
         )
         let runner = HostActionRunner(executor: NoHostCommands(), scriptedExecutor: nil, hostServiceBroker: broker)
@@ -73,9 +67,9 @@ final class ShottrTests: XCTestCase {
 
         XCTAssertEqual(package.manifest.id.rawValue, "com.spinnet.shottr")
         XCTAssertEqual(package.manifest.name, "Shottr")
-        XCTAssertEqual(package.manifest.capabilities, [.controlExternalApp])
-        let app = try XCTUnwrap(package.manifest.scope(for: .controlExternalApp)?.externalApps.first)
-        XCTAssertEqual(package.manifest.scope(for: .controlExternalApp)?.externalApps.count, 1)
+        XCTAssertEqual(package.manifest.capabilities, [.openAppLinks])
+        let app = try XCTUnwrap(package.manifest.scope(for: .openAppLinks)?.externalApps.first)
+        XCTAssertEqual(package.manifest.scope(for: .openAppLinks)?.externalApps.count, 1)
         XCTAssertEqual(app.bundleID, ShottrPluginFixture.bundleID)
         XCTAssertEqual(app.name, "Shottr")
         XCTAssertFalse(app.scripting, "Shottr needs no Apple Events")
@@ -218,17 +212,14 @@ final class ShottrDeepLinkTests: XCTestCase {
         XCTAssertEqual(opened.count, 3)
     }
 
-    func testWithoutTheGrantNothingOpens() throws {
+    func testNothingOpensBeforeTheUserAgrees() throws {
         let package = try ShottrPluginFixture.load()
-        let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.denied, for: package.manifest.id, pluginVersion: package.manifest.version,
-                           capability: .controlExternalApp, scope: package.manifest.scope(for: .controlExternalApp))
         var opened: [DeepLink] = []
-        let (runner, registry) = try ShottrPluginFixture.runner(for: package, grants: grants) { opened.append($0) }
+        let (runner, registry) = try ShottrPluginFixture.runner(for: package, grants: PluginCapabilityGrantStore()) { opened.append($0) }
 
         let outcome = runner.invoke(try ShottrPluginFixture.action("shottr.capture_area", in: package), using: registry)
 
-        guard case .failed(let failure) = outcome.terminal else { return XCTFail("A denied grant must not open Shottr") }
+        guard case .failed(let failure) = outcome.terminal else { return XCTFail("Shottr opened without the user's agreement") }
         XCTAssertEqual(failure.category, .commandUnavailable)
         XCTAssertEqual(failure.message, ActionUnavailableReason.capabilityDenied.description)
         XCTAssertTrue(opened.isEmpty)

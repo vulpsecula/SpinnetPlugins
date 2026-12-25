@@ -32,5 +32,7 @@
   "Show / Hide Reader": "显示/隐藏阅读器",
   "Shows or hides the current page in Reader.": "在阅读器中显示当前网页，或退出阅读器。",
   "Only web pages can go to the Reading List.": "只有网页可以添加到阅读列表。",
-  "Added to Reading List.": "已添加到阅读列表。"
+  "Added to Reading List.": "已添加到阅读列表。",
+  "Reads the current page's title and address, opens tabs, and adds pages to the Reading List.": "读取当前网页的标题和地址，打开标签页，并将网页添加到阅读列表。",
+  "Copies the link of the current page.": "拷贝当前网页的链接。"
 }

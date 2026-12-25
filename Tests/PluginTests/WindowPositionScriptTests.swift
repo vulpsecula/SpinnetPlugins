@@ -207,7 +207,7 @@ final class WindowPositionScriptTests: XCTestCase {
             let broker = CapabilityCheckedHostServiceBroker(
                 grantStore: grants,
                 systemPermissionCheck: { _ in true },
-                clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
+                clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }),
                 windows: .init(focusedWindowProvider: read, focusedWindowFrameSetter: set)
             )
             return HostActionRunner(
@@ -257,7 +257,7 @@ final class WindowPositionScriptTests: XCTestCase {
             let broker = CapabilityCheckedHostServiceBroker(
                 grantStore: grants,
                 systemPermissionCheck: { _ in true },
-                clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
+                clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }),
                 windows: .init(focusedWindowProvider: {
                     reads += 1
                     return FocusedWindow(frame: WindowRect(x: 0, y: 0, width: 10, height: 10),
@@ -359,7 +359,7 @@ final class WindowPositionScriptTests: XCTestCase {
             let broker = CapabilityCheckedHostServiceBroker(
                 grantStore: grants,
                 systemPermissionCheck: { _ in true },
-                clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
+                clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }),
                 windows: .init(focusedWindowProvider: { reads += 1; throw PluginHostServiceError.unavailable("No focused window") }, focusedWindowFrameSetter: { frames.append($0) }, focusedWindowFrameRestorer: restore)
             )
             return HostActionRunner(

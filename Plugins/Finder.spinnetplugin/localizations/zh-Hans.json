@@ -29,5 +29,8 @@
   "{count} paths copied.": "已拷贝 {count} 个路径。",
   "This Finder window shows no folder.": "这个访达窗口没有对应的文件夹。",
   "Select at most 20 items to open.": "一次最多选择 20 个项目打开。",
-  "Choose an App for Open With first.": "请先为“用 App 打开”选择一个 App。"
+  "Choose an App for Open With first.": "请先为“用 App 打开”选择一个 App。",
+  "Reads which items you selected in Finder and which folder its window shows.": "读取你在访达中选中的项目，以及访达窗口显示的文件夹。",
+  "Opens the folder in a terminal App, or the selected items in the App you choose.": "在终端 App 中打开文件夹，或用你选择的 App 打开所选项目。",
+  "Copies the paths or names of the selected items.": "拷贝所选项目的路径或名称。"
 }

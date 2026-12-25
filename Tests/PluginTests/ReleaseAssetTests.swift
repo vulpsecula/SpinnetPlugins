@@ -73,7 +73,8 @@ final class ReleaseAssetTests: XCTestCase {
             let registry = PluginRegistry(grantStore: grants)
             let store = PluginInstallationStore(directory: sandbox.appendingPathComponent("Installed"), registry: registry,
                                                 grants: grants, persistGrants: {})
-            try store.install(from: earlierCopy(of: package))
+            let earlier = try earlierCopy(of: package)
+            try store.install(from: earlier, agreedTo: store.review(earlier))
 
             let transport = PublishedReleases()
             let api = "https://api.github.com/repos/\(Self.repository)"
@@ -120,7 +121,8 @@ final class ReleaseAssetTests: XCTestCase {
         let registry = PluginRegistry(grantStore: grants)
         let store = PluginInstallationStore(directory: directory.appendingPathComponent("Installed"), registry: registry,
                                             grants: grants, persistGrants: {})
-        try store.install(from: earlierCopy(of: package))
+        let earlier = try earlierCopy(of: package)
+        try store.install(from: earlier, agreedTo: store.review(earlier))
         let updater = PluginUpdater(store: store, registry: registry, transport: LiveHTTPSTransport(),
                                     downloads: directory.appendingPathComponent("Downloads"))
 

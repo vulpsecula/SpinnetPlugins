@@ -4,15 +4,16 @@
   "id": "com.spinnet.homebrew",
   "name": "Homebrew",
   "icon": {"image": "icons/mug.pdf", "template": true},
-  "version": "2.7.0",
+  "version": "2.8.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_reviewed_tools",
     "run_reviewed_tool_tasks"
   ],
-  "optional_capabilities": [
-    "run_reviewed_tool_tasks"
-  ],
+  "capability_purposes": {
+    "read_reviewed_tools": "Lists installed packages, available updates, services and taps, and searches for packages.",
+    "run_reviewed_tool_tasks": "Installs, updates and uninstalls packages, controls services and frees disk space, when you choose to."
+  },
   "capability_scopes": [
     {
       "capability": "read_reviewed_tools",

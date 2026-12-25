@@ -45,5 +45,6 @@
   "Manage Uploads": "管理上传",
   "Opens the web page with your Shottr Cloud uploads.": "打开管理 Shottr Cloud 上传内容的网页。",
   "Shottr Settings": "Shottr 设置",
-  "Opens Shottr's settings.": "打开 Shottr 的设置。"
+  "Opens Shottr's settings.": "打开 Shottr 的设置。",
+  "Starts Shottr's captures and text recognition, and opens its windows.": "启动 Shottr 的截图和文字识别，或打开它的窗口。"
 }

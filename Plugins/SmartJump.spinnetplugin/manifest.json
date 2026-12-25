@@ -4,18 +4,15 @@
   "id": "com.spinnet.smart-jump",
   "name": "Smart Jump",
   "icon": {"symbol": "arrow.up.forward.app"},
-  "version": "2.1.0",
+  "version": "2.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
-  "capabilities": ["read_selected_text", "read_current_clipboard", "open_url", "write_clipboard", "open_local_path"],
-  "optional_capabilities": ["read_current_clipboard", "write_clipboard", "open_local_path"],
-  "capability_scopes": [{
-    "capability": "read_current_clipboard",
-    "command_ids": ["smart_jump.open_selection"],
-    "data_types": ["text"],
-    "includes_existing_host_data": false,
-    "https_hosts": [],
-    "external_apps": []
-  }],
+  "capabilities": ["read_selected_text", "open_url", "write_clipboard", "open_local_path"],
+  "capability_purposes": {
+    "read_selected_text": "Looks for a link, path, calculation or search words in the text you selected.",
+    "open_url": "Opens the link it finds, or searches the web for the text.",
+    "write_clipboard": "Copies the result of a calculation.",
+    "open_local_path": "Opens the file or folder whose path it finds."
+  },
   "settings_fields": [{
     "key": "search_engines", "kind": "list",
     "title": "Search Engines (first is default)",

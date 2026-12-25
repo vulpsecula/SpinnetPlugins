@@ -4,17 +4,21 @@
   "id": "com.spinnet.translator",
   "name": "Translator",
   "icon": {"symbol": "character.bubble"},
-  "version": "2.2.0",
+  "version": "2.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_selected_text", "read_current_clipboard", "contact_https"],
-  "optional_capabilities": ["read_current_clipboard"],
+  "capability_purposes": {
+    "read_selected_text": "Translates the text you selected.",
+    "read_current_clipboard": "Translates the text on the clipboard.",
+    "contact_https": "Sends the text to the translation sources you turned on and gets the translations back."
+  },
   "capability_scopes": [{
     "capability": "read_selected_text",
     "command_ids": ["translator.selection"],
     "data_types": ["text"], "includes_existing_host_data": false, "https_hosts": [], "external_apps": []
   }, {
     "capability": "read_current_clipboard",
-    "command_ids": ["translator.selection", "translator.clipboard"],
+    "command_ids": ["translator.clipboard"],
     "data_types": ["text"], "includes_existing_host_data": false, "https_hosts": [], "external_apps": []
   }, {
     "capability": "contact_https",

@@ -8,7 +8,7 @@
   "icon": {
     "symbol": "arrowshape.turn.up.right"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {
     "github": "vulpsecula/SpinnetPlugins"
   },
@@ -17,6 +17,11 @@
     "navigate_file_panels",
     "open_local_path"
   ],
+  "capability_purposes": {
+    "control_external_app": "Shows the directory in the front Finder window, or in a new one.",
+    "navigate_file_panels": "Shows the directory in the Open or Save panel in front.",
+    "open_local_path": "Opens a directory that Finder cannot find by name, such as a hidden one."
+  },
   "app_scripts": [
     {
       "id": "finder",

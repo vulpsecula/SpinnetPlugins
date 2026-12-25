@@ -34,13 +34,10 @@ final class SmartJumpTests: XCTestCase {
             guard case .object(let cells) = row else { return nil }
             return cells["name"]
         }, [.string("Google"), .string("Bing"), .string("DuckDuckGo")])
-        XCTAssertEqual(manifest.capabilities, [.readSelectedText, .readCurrentClipboard, .openURL, .writeClipboard, .openLocalPath])
-        XCTAssertEqual(manifest.optionalCapabilities, [.readCurrentClipboard, .writeClipboard, .openLocalPath])
-        XCTAssertEqual(manifest.scope(for: .readCurrentClipboard)?.dataTypes, ["text"])
-        XCTAssertFalse(manifest.scope(for: .readCurrentClipboard)?.includesExistingHostData ?? true)
-        XCTAssertFalse(manifest.capabilities.contains(.contactHTTPS), "Opening a link grants no fetch")
+        XCTAssertEqual(manifest.capabilities, [.readSelectedText, .openURL, .writeClipboard, .openLocalPath],
+                       "Opening a link needs no fetch, and nothing reads the clipboard")
+        XCTAssertEqual(manifest.capabilityScopes, [])
         let command = manifest.commands[0]
-        XCTAssertEqual(manifest.requiredCapabilities(for: command), [.readSelectedText, .openURL])
         XCTAssertEqual(manifest.requiredSystemPermissions(for: command), [.accessibility])
     }
 
@@ -80,17 +77,6 @@ final class SmartJumpTests: XCTestCase {
         XCTAssertEqual(service.requiredCapability, .openURL)
         XCTAssertNil(service.requiredSystemPermission)
         XCTAssertEqual(PluginCapability.openURL.rawValue, "open_url")
-        XCTAssertTrue(PluginCapability.openURL.isSupportedByHostServices)
-    }
-
-    /// What Spinnet asks for before the Plugin may run.
-    func testTheManifestDeclaresWhatSmartJumpReadsAndOpens() throws {
-        let manifest = try SmartJumpFixture.load().manifest
-        for capability in [PluginCapability.openURL, .openLocalPath, .readSelectedText, .readCurrentClipboard] {
-            XCTAssertTrue(manifest.capabilities.contains(capability), capability.rawValue)
-        }
-        XCTAssertFalse(manifest.capabilities.contains(.contactHTTPS))
-        XCTAssertTrue(manifest.optionalCapabilities.contains(.readCurrentClipboard), "The selection works without the clipboard")
     }
 
     // MARK: - Link validation
@@ -146,7 +132,7 @@ final class SmartJumpTests: XCTestCase {
         XCTAssertEqual(try broker.execute(request: request(.openURL, link, action), for: package, action: action), .null)
         XCTAssertEqual(opened, [URL(string: "https://example.com")!])
 
-        grants.setDecision(.denied, for: package.manifest.id, pluginVersion: package.manifest.version, capability: .openURL)
+        grants.removeConsent(for: package.manifest.id)
         XCTAssertThrowsError(try broker.execute(request: request(.openURL, link, action), for: package, action: action)) {
             XCTAssertEqual($0 as? PluginHostServiceError, .capabilityDenied(.openURL))
         }
@@ -189,7 +175,7 @@ final class SmartJumpTests: XCTestCase {
         let package = PluginPackage(rootURL: URL(fileURLWithPath: "/tmp/reader"), manifest: manifest)
         let action = try ActionConfiguration(id: ActionID("read"), pluginID: manifest.id, command: manifest.commands[0], input: .null)
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: manifest.id, pluginVersion: manifest.version, capability: .readSelectedText)
+        grants.agree(to: manifest)
         var opened: [URL] = []
         let broker = makeBroker(grants: grants, accessibility: { true }, open: { opened.append($0) })
 
@@ -229,8 +215,8 @@ final class SmartJumpTests: XCTestCase {
     // MARK: - Availability
 
     /// Missing Accessibility keeps the Menu Item and its Action but marks the
-    /// Action unavailable with the Accessibility repair route; a withheld
-    /// Capability gives the Grant Access route instead.
+    /// Action unavailable with the Accessibility repair route; access the
+    /// user has not agreed to gives its own.
     func testMissingGrantOrAccessibilityKeepsTheMenuItemWithTheRightRepairRoute() throws {
         let package = try SmartJumpFixture.load()
         let grants = PluginCapabilityGrantStore()
@@ -241,16 +227,15 @@ final class SmartJumpTests: XCTestCase {
             registry: registry,
             configuration: try HostConfiguration(actions: [], menu: MenuConfiguration(slots: [.empty]))
         )
-        let item = try editor.placePreset(pluginID: package.manifest.id, inSlotAt: 0)
-
-        XCTAssertEqual(editor.availability(for: item.primaryActionID), .unavailable(.capabilityDenied))
+        XCTAssertThrowsError(try editor.placePreset(pluginID: package.manifest.id, inSlotAt: 0), "The Library asks first")
         SmartJumpFixture.grant(package, in: grants)
+        let item = try editor.placePreset(pluginID: package.manifest.id, inSlotAt: 0)
         XCTAssertEqual(editor.availability(for: item.primaryActionID), .available)
         accessibility = false
         XCTAssertEqual(editor.availability(for: item.primaryActionID), .unavailable(.systemPermissionDenied))
         XCTAssertEqual(ActionUnavailableReason.systemPermissionDenied.description, "Enable Accessibility in Privacy & Permissions")
         accessibility = true
-        grants.setDecision(.denied, for: package.manifest.id, pluginVersion: package.manifest.version, capability: .openURL)
+        grants.removeConsent(for: package.manifest.id)
         XCTAssertEqual(editor.availability(for: item.primaryActionID), .unavailable(.capabilityDenied))
 
         XCTAssertEqual(editor.configuration.menu.slots[0].item, item, "The Menu Item stays in its Slot")
@@ -278,7 +263,7 @@ final class SmartJumpTests: XCTestCase {
         CapabilityCheckedHostServiceBroker(
             grantStore: grants,
             systemPermissionCheck: { _ in accessibility() },
-            clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
+            clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }),
             workspace: .init(urlOpener: open)
         )
     }
@@ -378,19 +363,8 @@ final class SmartJumpScriptTests: XCTestCase {
                     settings: .object(manifest.resolvedSettings(stored: stored)))
     }
 
-    /// Opening a link needs neither of the optional grants: copying and
-    /// opening local paths.
-    func testSmartJumpOpensLinksWithoutTheOptionalGrants() throws {
-        let run = start(.string("https://example.com"), [
-            .writeClipboard: .failure(.capabilityDenied(.writeClipboard)),
-            .openLocalPath: .failure(.capabilityDenied(.openLocalPath))
-        ])
-        XCTAssertEqual(try run.result.get(), .null)
-        XCTAssertEqual(run.inputs(to: .openURL), [.string("https://example.com")])
-    }
-
-    /// A grant refused or revoked by the time the script opens the target
-    /// ends the Action with the Host's refusal, and nothing opens instead.
+    /// A target the Host refuses to open ends the Action with its refusal,
+    /// and nothing opens instead.
     func testARefusedEffectEndsTheActionWithoutAFallback() {
         let link = start(.string("https://example.com"), [.openURL: .failure(.capabilityDenied(.openURL))])
         assertRefused(link, .openURL)
@@ -483,8 +457,8 @@ final class SmartJumpScriptTests: XCTestCase {
     }
 
     /// Arithmetic shows its result in the view, which stays open when the
-    /// user submits it; copying the result needs the clipboard grant.
-    func testSmartJumpShowsArithmeticAndCopiesOnlyWithTheClipboardGrant() throws {
+    /// user submits it; only the user's Copy Result reaches the clipboard.
+    func testSmartJumpShowsArithmeticAndCopiesOnlyWhenAsked() throws {
         let run = start(.string("2+3*4"))
         XCTAssertEqual(run.requests.map(\.service), [.readSelectedText], "Showing a result must not overwrite the clipboard")
         let shown = try smartJump.view(of: run)

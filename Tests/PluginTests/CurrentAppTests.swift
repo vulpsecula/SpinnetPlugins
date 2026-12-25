@@ -143,22 +143,10 @@ final class CurrentAppTests: XCTestCase {
         XCTAssertEqual(apps.exits, [])
     }
 
-    func testRevokingExitWhileTheHostConfirmsPreventsTheExit() throws {
-        let opened = try open()
-        let invocation = choose("force", in: opened)
-        let operations = RecordedHostOperations(apps: apps)
-        operations.whileConfirming = { operations.deniedCapabilities.insert(.quitFrontmostApp) }
-        XCTAssertEqual(try operations.perform(run(invocation), of: plugin, for: invocation)?.outcome, .refused(.capabilityDenied))
-        XCTAssertEqual(apps.exits, [])
-    }
-
-    func testDeniedReadAndExitAreSeparateCapabilities() throws {
-        let deniedRead = RecordedHostServices(operations: ["apps.frontmost": .failure(.capabilityDenied(.readFrontmostApp))], apps: apps)
-        XCTAssertThrowsError(try helper.run(PluginTestInvocation("current.inspect"), of: plugin, answering: deniedRead).answer())
-        let opened = try open()
-        let invocation = choose("quit", in: opened)
-        let operations = RecordedHostOperations(deniedCapabilities: [.quitFrontmostApp], apps: apps)
-        XCTAssertThrowsError(try operations.perform(run(invocation), of: plugin, for: invocation))
+    func testReadingAndEndingTheAppAreSeparateCapabilities() throws {
+        XCTAssertEqual(plugin.manifest.capabilities, [.readFrontmostApp, .quitFrontmostApp])
+        let refusedRead = RecordedHostServices(operations: ["apps.frontmost": .failure(.capabilityDenied(.readFrontmostApp))], apps: apps)
+        XCTAssertThrowsError(try helper.run(PluginTestInvocation("current.inspect"), of: plugin, answering: refusedRead).answer())
         XCTAssertEqual(apps.exits, [])
     }
 

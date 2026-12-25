@@ -8,7 +8,7 @@
   "icon": {
     "image": "icons/app.png"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {
     "github": "vulpsecula/SpinnetPlugins"
   },
@@ -17,6 +17,11 @@
     "open_local_path",
     "write_clipboard"
   ],
+  "capability_purposes": {
+    "control_external_app": "Reads which items you selected in Finder and which folder its window shows.",
+    "open_local_path": "Opens the folder in a terminal App, or the selected items in the App you choose.",
+    "write_clipboard": "Copies the paths or names of the selected items."
+  },
   "app_scripts": [
     {
       "id": "finder",

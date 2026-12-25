@@ -8,8 +8,7 @@ final class SpotifyPluginTests: XCTestCase {
     private func connectedRegistry() throws -> PluginRegistry {
         let manifest = try PluginUnderTest(packageAt: directory).manifest
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: manifest.id, pluginVersion: manifest.version,
-            capability: .controlExternalApp, scope: manifest.scope(for: .controlExternalApp))
+        grants.agree(to: manifest)
         return PluginRegistry(grantStore: grants, externalAppExists: { _ in true },
             externalAppConnectionStatus: { _ in .ready })
     }
@@ -33,8 +32,7 @@ extension SpotifyPluginTests {
     func testUnconnectedSpotifyIsInTheMenuButRunsOnlyOnceConnected() throws {
         let plugin = try PluginUnderTest(packageAt: directory)
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
-            capability: .controlExternalApp, scope: plugin.manifest.scope(for: .controlExternalApp))
+        grants.agree(to: plugin.manifest)
         var status = ExternalAppConnectionStatus.permissionNeeded
         let registry = PluginRegistry(grantStore: grants, externalAppExists: { _ in true },
             externalAppConnectionStatus: { _ in status })
@@ -77,18 +75,19 @@ extension SpotifyPluginTests {
         }
     }
 
-    func testNormalInstallationLeavesEveryGrantUndetermined() throws {
+    func testNothingIsInstalledBeforeTheUserAgreesToWhatItAsksFor() throws {
         let sandbox = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: sandbox) }
         let grants = PluginCapabilityGrantStore()
         let registry = PluginRegistry(grantStore: grants)
         let store = PluginInstallationStore(directory: sandbox, registry: registry, grants: grants, persistGrants: {})
-        let manifest = try store.install(from: directory)
+        let review = try store.review(directory)
+        XCTAssertEqual(review.requestedAccess, [.controlExternalApp])
+        XCTAssertThrowsError(try store.install(from: directory))
+        XCTAssertNil(registry.package(for: review.manifest.id))
+        let manifest = try store.install(from: directory, agreedTo: review)
         let installed = try XCTUnwrap(registry.package(for: manifest.id))
-        for capability in manifest.capabilities {
-            XCTAssertEqual(grants.decision(for: manifest.id, pluginVersion: manifest.version, capability: capability,
-                scope: manifest.scope(for: capability)), .notDetermined)
-        }
+        XCTAssertEqual(grants.missing(in: manifest), [])
 
         XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
         for filename in ["manifest.json", "actions.js", "scripts/spotify.applescript"] {
@@ -281,8 +280,7 @@ extension SpotifyPluginTests {
         }
         XCTAssertEqual(registry.package(for: legacy.manifest.id)?.manifest.version, "1.0.0")
         let current = try PluginUnderTest(packageAt: directory)
-        XCTAssertEqual(grants.decision(for: current.manifest.id, pluginVersion: current.manifest.version,
-            capability: .controlExternalApp, scope: current.manifest.scope(for: .controlExternalApp)), .notDetermined)
+        XCTAssertNil(grants.consent(for: current.manifest.id))
         XCTAssertFalse(FileManager.default.fileExists(atPath: sandbox.appendingPathComponent("Installed").path))
         let oldHost = PluginInterfaceContracts(hostVersion: try HostVersion("0.9.0"))
         let helper = try PluginTestHelper(contracts: oldHost); defer { helper.shutdown() }

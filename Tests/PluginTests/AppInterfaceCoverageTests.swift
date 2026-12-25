@@ -6,7 +6,7 @@ import SpinnetPluginTestKit
 
 /// A Plugin's Commands are written by hand, so an entry point its App
 /// documents is easy to leave out unnoticed. Every Plugin that controls an App
-/// therefore ships a record in `Tests/Fixtures/AppInterfaces/` of all the App
+/// or opens its links therefore ships a record in `Tests/Fixtures/AppInterfaces/` of all the App
 /// offers, each entry either reached by Commands or omitted for a reason.
 final class AppInterfaceCoverageTests: XCTestCase {
     private struct Record: Decodable {
@@ -29,7 +29,11 @@ final class AppInterfaceCoverageTests: XCTestCase {
         return try FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "spinnetplugin" }
             .map { ($0.deletingPathExtension().lastPathComponent, try PluginUnderTest(packageAt: $0).manifest) }
-            .filter { $0.manifest.capabilities.contains(.controlExternalApp) }
+            .filter { !Self.apps(of: $0.manifest).isEmpty }
+    }
+
+    private static func apps(of manifest: PluginManifest) -> [PluginCapabilityScope.ExternalAppScope] {
+        [PluginCapability.controlExternalApp, .openAppLinks].flatMap { manifest.scope(for: $0)?.externalApps ?? [] }
     }
 
     private func record(for name: String) throws -> Record {
@@ -50,8 +54,7 @@ final class AppInterfaceCoverageTests: XCTestCase {
         XCTAssertFalse(plugins.isEmpty)
         for (name, manifest) in plugins {
             let record = try record(for: name)
-            let apps = manifest.scope(for: .controlExternalApp)?.externalApps ?? []
-            XCTAssertEqual(apps.map(\.bundleID), [record.bundle_id.lowercased()], name)
+            XCTAssertEqual(Self.apps(of: manifest).map(\.bundleID), [record.bundle_id.lowercased()], name)
             for (entry, coverage) in record.entries {
                 let hasCommands = !(coverage.commands ?? []).isEmpty
                 let hasReason = !(coverage.omitted ?? "").isEmpty

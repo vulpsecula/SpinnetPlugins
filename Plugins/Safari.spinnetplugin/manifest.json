@@ -4,9 +4,14 @@
   "id": "com.spinnet.safari",
   "name": "Safari",
   "icon": {"image": "icons/app.png"},
-  "version": "1.0.0",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "write_clipboard", "open_url"],
+  "capability_purposes": {
+    "control_external_app": "Reads the current page's title and address, opens tabs, and adds pages to the Reading List.",
+    "write_clipboard": "Copies the link of the current page.",
+    "open_url": "Opens the current page in the browser you choose."
+  },
   "app_scripts": [
     {"id": "safari", "file": "scripts/safari.applescript", "bundle_id": "com.apple.Safari", "command_ids": ["safari.copy-link", "safari.copy-markdown-link", "safari.open-in-browser", "safari.duplicate-tab", "safari.add-to-reading-list"], "launches_app": false},
     {"id": "safari-open", "file": "scripts/safari.applescript", "bundle_id": "com.apple.Safari", "command_ids": ["safari.new-tab"], "launches_app": true}

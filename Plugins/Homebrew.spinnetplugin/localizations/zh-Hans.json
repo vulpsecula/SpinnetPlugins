@@ -96,7 +96,6 @@
   "The Task is no longer listed.": "该任务已不在列表中。",
   "The Task has already ended.": "该任务已结束。",
   "The planned changes are different now. Review and confirm them again.": "计划的更改已有变化。重新查看并确认。",
-  "Access was not granted. Review it in Privacy & Permissions.": "未授予访问权限。前往“隐私与权限”查看。",
   "The Homebrew Plugin changed or is unavailable. Open it again.": "Homebrew 插件已更改或不可用。重新打开该插件。",
   "{facts}: {description}": "{facts}：{description}",
   "Refresh": "刷新",
@@ -222,5 +221,7 @@
   "1 dependency is no longer used by any installed package.": "有 1 个依赖项不再被任何已安装的软件包使用。",
   "{count} dependencies are no longer used by any installed package.": "有 {count} 个依赖项不再被任何已安装的软件包使用。",
   "No unused dependencies.": "没有未使用的依赖项。",
-  "Homebrew data could not be loaded. Refresh to retry.": "无法加载 Homebrew 数据。可刷新重试。"
+  "Homebrew data could not be loaded. Refresh to retry.": "无法加载 Homebrew 数据。可刷新重试。",
+  "Lists installed packages, available updates, services and taps, and searches for packages.": "列出已安装的软件包、可用更新、服务和 tap，并搜索软件包。",
+  "Installs, updates and uninstalls packages, controls services and frees disk space, when you choose to.": "按你的选择安装、更新和卸载软件包，控制服务，以及释放磁盘空间。"
 }

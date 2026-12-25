@@ -65,7 +65,7 @@ final class CoffeeTests: XCTestCase {
         XCTAssertEqual(page.text(of: "minutes"), "5")
     }
 
-    func testDeniedStartReturnsHostGuidanceAndNeverRequestsAgainAutomatically() throws {
+    func testARefusedStartSaysWhatToDoAndNeverRequestsAgainByItself() throws {
         let plugin = try PluginUnderTest(named: "KeepAwake.spinnetplugin")
         let helper = try PluginTestHelper()
         defer { helper.shutdown() }
@@ -79,7 +79,7 @@ final class CoffeeTests: XCTestCase {
         XCTAssertEqual(page.page?.id, "coffee")
         XCTAssertEqual(page.choice(of: "mode"), "duration")
         XCTAssertEqual(page.text(of: "minutes"), "5")
-        XCTAssertEqual(page.toasts.last, "Keep Awake’s access was denied or revoked. Check its permissions in Privacy & Permissions.")
+        XCTAssertEqual(page.toasts.last, "Keep Awake was updated or is unavailable. Reopen Keep Awake and try again.")
         XCTAssertEqual(page.performed.count, 1)
         try page.choose("manual", in: "mode")
         XCTAssertEqual(page.performed.count, 1)
@@ -110,23 +110,6 @@ final class CoffeeTests: XCTestCase {
             let run = helper.run(PluginTestInvocation(command), of: plugin, answering: services)
             try JSONEncoder().encode(run.result.get()).write(to: root.appendingPathComponent(command + ".json"))
         }
-    }
-    func testAppAccessDenialKeepsManualAndTimedModesUsable() throws {
-        let plugin = try PluginUnderTest(named: "KeepAwake.spinnetplugin")
-        let helper = try PluginTestHelper()
-        defer { helper.shutdown() }
-        let services = RecordedHostServices(operations: ["apps.frontmost": .failure(.capabilityDenied(.readFrontmostApp))],
-                                            keepAwake: RecordedKeepAwake())
-        let page = PluginTestPage("coffee.open", of: plugin, helper: helper, answering: services)
-        try page.open()
-        try page.choose("app_alive", in: "mode")
-        try page.click("start")
-        XCTAssertEqual(page.page?.id, "coffee")
-        XCTAssertEqual(page.toasts.last, "Keep Awake cannot read the current App. Grant Identify the App in Front in Privacy & Permissions, or choose another mode.")
-        XCTAssertTrue(page.performed.isEmpty)
-        try page.choose("manual", in: "mode")
-        try page.click("start")
-        XCTAssertEqual(page.performed.last?.input, .object(["mode": .string("manual")]))
     }
     func testActivityStopUsesHostIDAndPinnedStartShowsCurrentActivity() throws {
         let plugin = try PluginUnderTest(named: "KeepAwake.spinnetplugin")

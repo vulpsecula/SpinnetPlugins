@@ -76,7 +76,7 @@ final class HomebrewBrowserTests: XCTestCase {
 
     func testEightEntrypointsRefreshCatalogBeforeRelatedReads() throws {
         let manifest = try plugin().manifest
-        XCTAssertEqual(manifest.version, "2.7.0"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
+        XCTAssertEqual(manifest.version, "2.8.0"); XCTAssertEqual(manifest.hostCompatibility.rawValue, "^1.0.0")
         XCTAssertEqual(manifest.commands.map(\.title), ["List", "Search", "Outdated", "Adopt", "Services", "Tap", "Cleanup", "Autoremove"])
         XCTAssertNil(manifest.scope(for: .controlExternalApp))
         for command in manifest.commands {

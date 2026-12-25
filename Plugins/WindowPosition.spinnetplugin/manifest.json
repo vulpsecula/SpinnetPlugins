@@ -4,9 +4,12 @@
   "id": "com.spinnet.window-position",
   "name": "Window Position",
   "icon": {"symbol": "rectangle.split.2x1"},
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["position_focused_window"],
+  "capability_purposes": {
+    "position_focused_window": "Moves and resizes the window in front, restores it, and enters or leaves full screen."
+  },
   "preset": {
     "readiness": "ready_to_use",
     "is_configurable": true,

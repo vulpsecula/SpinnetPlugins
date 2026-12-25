@@ -14,11 +14,9 @@ final class SystemMonitorDistributionTests: XCTestCase {
         try registry.register(plugin.package)
         let action = try plugin.action(for: PluginTestInvocation("monitor.show"))
         XCTAssertEqual(registry.availability(for: action), .unavailable(.capabilityDenied))
-        grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
-            capability: .readSystemStatus, scope: plugin.manifest.scope(for: .readSystemStatus))
+        grants.agree(to: plugin.manifest)
         XCTAssertEqual(registry.availability(for: action), .available)
-        grants.setDecision(.denied, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
-            capability: .readSystemStatus, scope: plugin.manifest.scope(for: .readSystemStatus))
+        grants.removeConsent(for: plugin.manifest.id)
         XCTAssertEqual(registry.availability(for: action), .unavailable(.capabilityDenied))
     }
 }

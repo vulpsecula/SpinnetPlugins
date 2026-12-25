@@ -4,5 +4,8 @@
   "Directory": "目录",
   "Directory path": "目录路径",
   "Choose a directory for Go to Directory first.": "请先为“前往目录”选择一个目录。",
-  "The directory must be a full path or start with ~/.": "目录必须是完整路径，或以 ~/ 开头。"
+  "The directory must be a full path or start with ~/.": "目录必须是完整路径，或以 ~/ 开头。",
+  "Shows the directory in the front Finder window, or in a new one.": "在最前面的访达窗口中显示目录，没有窗口时新建一个。",
+  "Shows the directory in the Open or Save panel in front.": "在最前面的“打开”或“存储”窗口中显示目录。",
+  "Opens a directory that Finder cannot find by name, such as a hidden one.": "访达按名称找不到目录时直接打开它，例如隐藏的目录。"
 }

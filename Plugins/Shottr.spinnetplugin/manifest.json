@@ -4,11 +4,14 @@
   "id": "com.spinnet.shottr",
   "name": "Shottr",
   "icon": {"image": "icons/app.png"},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
-  "capabilities": ["control_external_app"],
+  "capabilities": ["open_app_links"],
+  "capability_purposes": {
+    "open_app_links": "Starts Shottr's captures and text recognition, and opens its windows."
+  },
   "capability_scopes": [{
-    "capability": "control_external_app",
+    "capability": "open_app_links",
     "command_ids": [
       "shottr.capture_area",
       "shottr.capture_fullscreen",

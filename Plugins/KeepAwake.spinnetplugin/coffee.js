@@ -16,12 +16,7 @@
       request = {mode: "duration", seconds: Number(s.minutes) * 60};
     }
     if (s.mode === "app_alive") {
-      let app;
-      try { app = spinnet.apps.frontmost(); }
-      catch (error) {
-        if (error.code !== "capability_denied") throw error;
-        return page(t("Keep Awake cannot read the current App. Grant Identify the App in Front in Privacy & Permissions, or choose another mode."));
-      }
+      const app = spinnet.apps.frontmost();
       if (!app) return page(t("No App in front. Switch to an App and try again."));
       request = {mode: "app_alive", target: app.target};
     }
@@ -46,7 +41,7 @@
       c.textField({id: "minutes", title: t("Duration in Minutes"), placeholder: "1–1440", value: s.minutes,
         status: t("Whole minutes, up to 24 hours")}));
     if (s.mode === "app_alive") content.push(
-      c.text({id: "app-policy", text: t("Uses the App in front when you press Start. Switching Apps later does not change it. Requires Identify the App in Front access.")}));
+      c.text({id: "app-policy", text: t("Uses the App in front when you press Start. Switching Apps later does not change it.")}));
     content.push(
       c.text({id: "scope", text: t("Keeps the Mac and display awake while idle. Manual sleep, closing the lid and critical battery still apply. Stop from Spinnet’s Status Item.")}),
       c.actions({id: "controls", actions: [c.button({id: "start", title: t("Start")}), c.button({id: "activities", title: t("Activities")})]})
@@ -55,10 +50,10 @@
   }
   if (event && event.type === "operation_finished") {
     if (event.view_closed) return null;
+    const changed = t("Keep Awake was updated or is unavailable. Reopen Keep Awake and try again.");
     const messages = {
       no_target: t("That App is no longer running. Switch to an App and start again."),
-      capability_denied: t("Keep Awake’s access was denied or revoked. Check its permissions in Privacy & Permissions."),
-      command_unavailable: t("Keep Awake was updated or is unavailable. Reopen Keep Awake and try again."),
+      capability_denied: changed, command_unavailable: changed,
       host_service_failed: t("Spinnet could not start Keep Awake.")
     };
     if (event.outcome === "succeeded") return activities();

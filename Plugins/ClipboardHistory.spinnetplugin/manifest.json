@@ -4,17 +4,8 @@
   "id": "com.spinnet.clipboard-history",
   "name": "Clipboard History",
   "icon": {"symbol": "list.clipboard"},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
-  "capabilities": ["read_clipboard_history"],
-  "capability_scopes": [{
-    "capability": "read_clipboard_history",
-    "command_ids": ["history.browse"],
-    "data_types": ["text", "url", "image", "rich_text", "file_reference", "binary"],
-    "includes_existing_host_data": true,
-    "https_hosts": [],
-    "external_apps": []
-  }],
   "preset": {
     "readiness": "ready_to_use",
     "is_configurable": false,

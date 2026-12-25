@@ -4,15 +4,16 @@
   "id": "com.spinnet.coffee",
   "name": "Keep Awake",
   "icon": {"symbol": "cup.and.saucer"},
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "keep_awake",
     "read_frontmost_app"
   ],
-  "optional_capabilities": [
-    "read_frontmost_app"
-  ],
+  "capability_purposes": {
+    "keep_awake": "Keeps the Mac and display awake until you stop it, for a set time or while an App runs.",
+    "read_frontmost_app": "Finds the App in front, to keep the Mac awake while it runs."
+  },
   "capability_scopes": [
     {
       "capability": "keep_awake",

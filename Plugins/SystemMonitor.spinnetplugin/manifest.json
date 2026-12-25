@@ -4,11 +4,14 @@
   "id": "com.spinnet.system-monitor",
   "name": "System Monitor",
   "icon": {"symbol": "gauge.with.dots.needle.33percent"},
-  "version": "1.4.0",
+  "version": "1.5.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_system_status"
   ],
+  "capability_purposes": {
+    "read_system_status": "Shows CPU, memory, available disk space and battery."
+  },
   "capability_scopes": [
     {
       "capability": "read_system_status",

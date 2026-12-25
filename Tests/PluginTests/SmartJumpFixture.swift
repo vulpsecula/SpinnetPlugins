@@ -11,10 +11,7 @@ enum SmartJumpFixture {
 
     /// Grants the package's Capabilities with their current scopes.
     static func grant(_ package: PluginPackage, in grants: PluginCapabilityGrantStore) {
-        for capability in package.manifest.capabilities {
-            grants.setDecision(.granted, for: package.manifest.id, pluginVersion: package.manifest.version,
-                               capability: capability, scope: package.manifest.scope(for: capability))
-        }
+        grants.agree(to: package.manifest)
     }
 }
 

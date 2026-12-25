@@ -16,5 +16,6 @@
   "Busy since the last update": "上次更新以来的占用率",
   "Physical memory": "物理内存",
   "Volume capacity": "宗卷容量",
-  "Power source": "电源"
+  "Power source": "电源",
+  "Shows CPU, memory, available disk space and battery.": "显示 CPU、内存、可用磁盘空间和电池。"
 }

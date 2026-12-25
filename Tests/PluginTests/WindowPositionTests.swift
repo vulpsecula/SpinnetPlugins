@@ -164,7 +164,7 @@ final class WindowPositionTests: XCTestCase {
         let package = PluginPackage(rootURL: URL(fileURLWithPath: "/tmp/mover"), manifest: manifest)
         let action = try makeAction(manifest.commands[0], in: package)
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: manifest.id, pluginVersion: manifest.version, capability: .readSelectedText)
+        grants.agree(to: manifest)
         var frames: [WindowRect] = []
         let broker = makeBroker(grants: grants, accessibility: { true }, read: { Self.window }, set: { frames.append($0) })
         let frame = JSONValue.object(["x": .number(0), "y": .number(0), "width": .number(10), "height": .number(10)])
@@ -227,7 +227,7 @@ final class WindowPositionTests: XCTestCase {
         let package = PluginPackage(rootURL: URL(fileURLWithPath: "/tmp/fuller"), manifest: manifest)
         let action = try makeAction(manifest.commands[0], in: package)
         let grants = PluginCapabilityGrantStore()
-        grants.setDecision(.granted, for: manifest.id, pluginVersion: manifest.version, capability: .readSelectedText)
+        grants.agree(to: manifest)
         let broker = makeBroker(grants: grants, accessibility: { true }, read: { Self.window }, set: { _ in })
 
         XCTAssertThrowsError(try broker.execute(request: request(.toggleFocusedWindowFullScreen, .null, action),
@@ -268,9 +268,7 @@ final class WindowPositionTests: XCTestCase {
     )
 
     private func grant(_ package: PluginPackage, in grants: PluginCapabilityGrantStore) {
-        grants.setDecision(.granted, for: package.manifest.id, pluginVersion: package.manifest.version,
-                           capability: .positionFocusedWindow,
-                           scope: package.manifest.scope(for: .positionFocusedWindow))
+        grants.agree(to: package.manifest)
     }
 
     private func makeAction(_ command: CommandDeclaration, in package: PluginPackage) throws -> ActionConfiguration {
@@ -287,7 +285,7 @@ final class WindowPositionTests: XCTestCase {
         CapabilityCheckedHostServiceBroker(
             grantStore: grants,
             systemPermissionCheck: { _ in accessibility() },
-            clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }),
+            clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }),
             windows: .init(focusedWindowProvider: read, focusedWindowFrameSetter: set, focusedWindowFullScreenToggler: toggleFullScreen)
         )
     }

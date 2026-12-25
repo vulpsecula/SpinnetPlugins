@@ -32,5 +32,7 @@
   "Bob can translate up to 128 KiB of text at once.": "Bob 一次最多翻译 128 KiB 文本。",
   "This Bob version does not support the requested operation; update Bob and try again": "此版本的 Bob 不支持该操作；请更新 Bob 后重试",
   "Bob rejected the request: {message}": "Bob 拒绝了请求：{message}",
-  "Bob did not accept the request": "Bob 未接受请求"
+  "Bob did not accept the request": "Bob 未接受请求",
+  "Has Bob translate text, recognize text in images and show its windows.": "让 Bob 翻译文本、识别图片中的文字，或显示它的窗口。",
+  "Gives Bob the text you selected, for Translate Selection.": "“划词翻译”时，把所选文本交给 Bob。"
 }

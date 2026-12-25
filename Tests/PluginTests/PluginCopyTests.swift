@@ -64,6 +64,28 @@ final class PluginCopyTests: XCTestCase {
         }
     }
 
+    /// The user agrees to what they read here, so every Capability says what
+    /// this Plugin does with it, and never that it only might.
+    func testEveryCapabilitySaysWhatItIsFor() throws {
+        var purposes: [String: Set<PluginCapability>] = [:]
+        for package in Self.packages {
+            let manifest = try PluginUnderTest(packageAt: package).manifest
+            for capability in manifest.capabilities {
+                let purpose = try XCTUnwrap(manifest.capabilityPurposes[capability],
+                                            "\(manifest.name): say in capability_purposes what \(capability.rawValue) is for")
+                XCTAssertTrue(purpose.hasSuffix("."), "\(manifest.name): write “\(purpose)” as a sentence")
+                XCTAssertNil(purpose.range(of: #"\b(may|might|optional|optionally|allows?|access|permission)\b"#,
+                                           options: [.regularExpression, .caseInsensitive]),
+                             "\(manifest.name): “\(purpose)” should say what happens, not that it is allowed")
+                purposes[purpose, default: []].insert(capability)
+            }
+        }
+        XCTAssertFalse(purposes.isEmpty)
+        for (purpose, capabilities) in purposes {
+            XCTAssertEqual(capabilities.count, 1, "“\(purpose)” cannot explain \(capabilities.map(\.rawValue).sorted())")
+        }
+    }
+
     /// Text given to a component as a bare literal can never be translated.
     func testScriptsShowNoTextOutsideLocalized() throws {
         let bare = try NSRegularExpression(
@@ -160,6 +182,7 @@ final class PluginCopyTests: XCTestCase {
             for column in field["columns"] as? [[String: Any]] ?? [] { add(column, ["title", "placeholder"]) }
         }
         add(manifest, ["name"])
+        text.formUnion((manifest["capability_purposes"] as? [String: String] ?? [:]).values)
         for command in try XCTUnwrap(manifest["commands"] as? [[String: Any]]) {
             add(command, ["title", "description"])
             if let field = command["configuration_field"] as? [String: Any] { add(field: field) }

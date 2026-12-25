@@ -9,22 +9,6 @@ private enum BobPluginFixture {
     static func load() throws -> PluginPackage {
         try PluginUnderTest(named: "Bob.spinnetplugin").package
     }
-
-    static func grant(
-        _ capabilities: [PluginCapability],
-        to package: PluginPackage,
-        in grants: PluginCapabilityGrantStore
-    ) {
-        for capability in capabilities {
-            grants.setDecision(
-                .granted,
-                for: package.manifest.id,
-                pluginVersion: package.manifest.version,
-                capability: capability,
-                scope: package.manifest.scope(for: capability)
-            )
-        }
-    }
 }
 
 final class BobTests: XCTestCase {
@@ -34,15 +18,10 @@ final class BobTests: XCTestCase {
 
         XCTAssertEqual(package.manifest.id.rawValue, "com.spinnet.bob")
         XCTAssertEqual(package.manifest.name, "Bob")
-        XCTAssertEqual(package.manifest.capabilities, [.controlExternalApp, .readSelectedText, .readCurrentClipboard])
-        XCTAssertEqual(package.manifest.optionalCapabilities, [.readCurrentClipboard])
-        XCTAssertTrue(PluginCapability.controlExternalApp.isSupportedByHostServices)
-        XCTAssertEqual(package.manifest.capabilityScopes.map(\.capability),
-                       [.controlExternalApp, .readSelectedText, .readCurrentClipboard])
+        XCTAssertEqual(package.manifest.capabilities, [.controlExternalApp, .readSelectedText])
+        XCTAssertEqual(package.manifest.capabilityScopes.map(\.capability), [.controlExternalApp, .readSelectedText])
         for command in package.manifest.commands {
-            let readsSelection = command.id == selection
-            XCTAssertEqual(package.manifest.declares(.readSelectedText, for: command.id), readsSelection)
-            XCTAssertEqual(package.manifest.declares(.readCurrentClipboard, for: command.id), readsSelection)
+            XCTAssertEqual(package.manifest.declares(.readSelectedText, for: command.id), command.id == selection)
         }
         XCTAssertEqual(
             package.manifest.scope(for: .controlExternalApp)?.externalApps,
@@ -58,7 +37,7 @@ final class BobTests: XCTestCase {
 final class BobScriptTests: XCTestCase {
     /// Answers Bob's documented command as `reply` does, given its request.
     private func broker(_ grants: PluginCapabilityGrantStore, for package: PluginPackage,
-                        selection: @escaping (Bool) throws -> String,
+                        selection: @escaping () throws -> String,
                         reply: @escaping (JSONValue) throws -> JSONValue) throws -> CapabilityCheckedHostServiceBroker {
         let registry = PluginRegistry(grantStore: grants, externalAppExists: { _ in true })
         try registry.register(package)
@@ -86,11 +65,11 @@ final class BobScriptTests: XCTestCase {
     func testEachCommandAsksForItsOwnOperationAndBobGetsItsDocumentedJSON() throws {
         let package = try BobPluginFixture.load()
         let grants = PluginCapabilityGrantStore()
-        BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
+        grants.agree(to: package.manifest)
 
         var sent: [JSONValue] = []
         var selectedTextReads = 0
-        let broker = try broker(grants, for: package, selection: { _ in selectedTextReads += 1; return "Selected text" },
+        let broker = try broker(grants, for: package, selection: { selectedTextReads += 1; return "Selected text" },
                                 reply: { sent.append($0); return .string("{}") })
         let supervisor = try PluginTestHelper()
         defer { supervisor.shutdown() }
@@ -139,15 +118,11 @@ final class BobScriptTests: XCTestCase {
     func testBobSelectionIsReadBySpinnetWithBobInputAndBobsOwnReadAsFallbacks() throws {
         let package = try BobPluginFixture.load()
         let grants = PluginCapabilityGrantStore()
-        BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
+        grants.agree(to: package.manifest)
 
         var selection: () throws -> String = { "" }
-        var copyFallbackAllowed: [Bool] = []
         var actions: [String] = []
-        let broker = try broker(grants, for: package, selection: { allowingCopyFallback in
-            copyFallbackAllowed.append(allowingCopyFallback)
-            return try selection()
-        }, reply: { request in
+        let broker = try broker(grants, for: package, selection: { try selection() }, reply: { request in
             guard case .string(let action)? = request.value(atPointer: "/body/action") else {
                 throw PluginHostServiceError.invalidInput("Unexpected Bob request")
             }
@@ -167,13 +142,10 @@ final class BobScriptTests: XCTestCase {
         selection = { throw PluginHostServiceError.failed("No readable selection") }
         XCTAssertEqual(try supervisor.execute(action, in: package, using: broker), .null)
         XCTAssertEqual(actions, ["inputTranslate", "selectionTranslate"])
-        XCTAssertEqual(copyFallbackAllowed, [false, false])
 
-        BobPluginFixture.grant([.readCurrentClipboard], to: package, in: grants)
         selection = { "Copied from Telegram" }
         XCTAssertEqual(try supervisor.execute(action, in: package, using: broker), .null)
         XCTAssertEqual(actions.last, "translateText")
-        XCTAssertEqual(copyFallbackAllowed.last, true, "The clipboard grant lets the read fall back to a copy")
     }
 
     /// Bob takes at most 128 KiB of text; longer text is not sent at all.
@@ -212,9 +184,9 @@ final class BobScriptTests: XCTestCase {
     func testBobFailuresRemainDistinctThroughThePluginHelper() throws {
         let package = try BobPluginFixture.load()
         let grants = PluginCapabilityGrantStore()
-        BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
+        grants.agree(to: package.manifest)
         var nextError: PluginHostServiceError = .automationPermissionDenied("Bob")
-        let broker = try broker(grants, for: package, selection: { _ in "" }, reply: { _ in throw nextError })
+        let broker = try broker(grants, for: package, selection: { "" }, reply: { _ in throw nextError })
         let supervisor = try PluginTestHelper()
         defer { supervisor.shutdown() }
         let command = try XCTUnwrap(package.manifest.commands.first { $0.id.rawValue == "bob.selection_translate" })
@@ -242,7 +214,7 @@ final class BobScriptTests: XCTestCase {
     func testMissingBobDisablesButKeepsTheConfiguredBobAction() throws {
         let package = try BobPluginFixture.load()
         let grants = PluginCapabilityGrantStore()
-        BobPluginFixture.grant([.controlExternalApp, .readSelectedText], to: package, in: grants)
+        grants.agree(to: package.manifest)
         let registry = PluginRegistry(grantStore: grants, externalAppExists: { _ in false })
         try registry.register(package)
         let command = try XCTUnwrap(package.manifest.commands.first { $0.id.rawValue == "bob.selection_translate" })

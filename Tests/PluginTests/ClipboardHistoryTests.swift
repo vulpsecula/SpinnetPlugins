@@ -4,8 +4,7 @@ import SpinnetCore
 import SpinnetPluginTestKit
 
 /// Clipboard History's browser is the one Host Surface: the Host owns the
-/// window and the Plugin only asks for it. The `read_clipboard_history` grant
-/// decides who may ask.
+/// window and the Plugin only asks for it, which needs no access.
 final class ClipboardHistoryTests: XCTestCase {
     private var helper: PluginTestHelper!
 
@@ -18,29 +17,19 @@ final class ClipboardHistoryTests: XCTestCase {
         helper = nil
     }
 
-    func testBrowsingPresentsTheHostSurfaceOnceGranted() throws {
+    func testBrowsingPresentsTheHostSurfaceWithoutAnyAccess() throws {
         let plugin = try PluginUnderTest(named: "ClipboardHistory.spinnetplugin")
-        let grants = PluginCapabilityGrantStore()
+        XCTAssertEqual(plugin.manifest.capabilities, [])
         var presented: [(plugin: PluginID, action: ActionID)] = []
         let broker = CapabilityCheckedHostServiceBroker(
-            grantStore: grants,
+            grantStore: PluginCapabilityGrantStore(),
             systemPermissionCheck: { _ in false },
-            clipboard: .init(selectedTextProvider: { _ in "" }, clipboardWriter: { _ in }, clipboardHistoryProvider: { _, _ in
+            clipboard: .init(selectedTextProvider: { "" }, clipboardWriter: { _ in }, clipboardHistoryProvider: { _, _ in
                 XCTFail("Presenting reads nothing on the Plugin's behalf")
                 throw PluginHostServiceError.unavailable("not read")
             }, clipboardHistoryPresenter: { package, action in presented.append((package.manifest.id, action.id)) })
         )
 
-        let refused = helper.run(PluginTestInvocation("history.browse"), of: plugin, answering: broker)
-        XCTAssertThrowsError(try refused.result.get(), "refused until granted") { error in
-            XCTAssertTrue("\(error)".contains("read_clipboard_history"), "\(error)")
-        }
-        XCTAssertEqual(refused.requests.map(\.service), [.presentClipboardHistory])
-        XCTAssertTrue(presented.isEmpty, "nothing is presented without the grant")
-
-        grants.setDecision(.granted, for: plugin.manifest.id, pluginVersion: plugin.manifest.version,
-                           capability: .readClipboardHistory,
-                           scope: plugin.manifest.scope(for: .readClipboardHistory))
         let browsed = helper.run(PluginTestInvocation("history.browse"), of: plugin, answering: broker)
 
         XCTAssertEqual(try browsed.result.get(), .null, "the Plugin learns nothing from the window")

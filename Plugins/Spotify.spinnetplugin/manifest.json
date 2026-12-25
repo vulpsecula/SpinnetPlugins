@@ -4,14 +4,14 @@
   "id": "com.spinnet.external.spotify",
   "name": "Spotify",
   "icon": {"image": "icons/app.png"},
-  "version": "1.5.0",
+  "version": "1.6.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "control_external_app"
   ],
-  "optional_capabilities": [
-    "control_external_app"
-  ],
+  "capability_purposes": {
+    "control_external_app": "Controls playback, volume, shuffle and repeat, and plays the link you set."
+  },
   "app_scripts": [
     {"id": "spotify", "file": "scripts/spotify.applescript", "bundle_id": "com.spotify.client", "launches_app": false}
   ],

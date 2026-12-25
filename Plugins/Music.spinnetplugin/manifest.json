@@ -4,9 +4,12 @@
   "id": "com.spinnet.music",
   "name": "Music",
   "icon": {"image": "icons/app.png"},
-  "version": "1.0.0",
+  "version": "1.1.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app"],
+  "capability_purposes": {
+    "control_external_app": "Controls playback, volume, shuffle and repeat, favorites songs and adds them to your library."
+  },
   "app_scripts": [
     {"id": "music", "file": "scripts/music.applescript", "bundle_id": "com.apple.Music", "command_ids": ["music.previous", "music.next", "music.volume-up", "music.volume-down", "music.volume", "music.mute", "music.shuffle", "music.repeat", "music.favorite", "music.add-to-library"], "launches_app": false},
     {"id": "music-open", "file": "scripts/music.applescript", "bundle_id": "com.apple.Music", "command_ids": ["music.toggle"], "launches_app": true}

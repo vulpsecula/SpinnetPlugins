@@ -295,7 +295,7 @@ class BlockedReleases(DisposablePlugins):
                                   github_release("com.spinnet.external.spotify/v1.5.0-beta", prerelease=True),
                                   github_release("com.spinnet.builtin.cut/v9.0.0")])
         versions = release.GitHubReleases(REPOSITORY, gh=gh).released_versions("com.spinnet.external.spotify")
-        self.assertEqual(sorted(versions), [SPOTIFY_VERSION, "1.5.0-beta"])
+        self.assertCountEqual(versions, [SPOTIFY_VERSION, "1.5.0-beta"])
 
     def test_publish_releases_the_others_and_exits_with_failure_naming_the_blocked_plugin(self):
         gh = FakeGitHub(tags=[self.SPOTIFY])

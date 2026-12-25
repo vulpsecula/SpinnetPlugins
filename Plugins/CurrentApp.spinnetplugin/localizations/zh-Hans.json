@@ -14,5 +14,7 @@
   "Force Quit discards unsaved changes. Spinnet asks to confirm before quitting.": "强制退出会丢失未存储的更改。Spinnet 会在退出前请求确认。",
   "Force Quit {app}": "强制退出 {app}",
   "This view stays on the App shown here. Click Refresh to load the App now in front.": "此视图会停留在当前显示的 App。点按“刷新”可加载当前的前台 App。",
-  "Refresh": "刷新"
+  "Refresh": "刷新",
+  "Shows which App is in front and what you can do with it.": "显示前台 App，以及可以对它执行的操作。",
+  "Closes the App's window, quits it or force quits it, when you choose to.": "按你的选择关闭 App 的窗口、退出或强制退出它。"
 }

@@ -10,10 +10,7 @@ enum TranslatorFixture {
     }
 
     static func grantAll(_ package: PluginPackage, in grants: PluginCapabilityGrantStore) {
-        for capability in package.manifest.capabilities {
-            grants.setDecision(.granted, for: package.manifest.id, pluginVersion: package.manifest.version,
-                               capability: capability, scope: package.manifest.scope(for: capability))
-        }
+        grants.agree(to: package.manifest)
     }
 }
 
@@ -78,24 +75,15 @@ final class TranslatorTests: XCTestCase {
         }
     }
 
-    /// Reading the selection falls back to a copy, which the Host only does
-    /// for a Command that may also read the clipboard, so the selection
-    /// Command declares it too.
-    func testTheSelectionCommandMayAlsoReadTheClipboardForTheCopyFallback() throws {
+    /// Each Command declares only the text it reads.
+    func testEachCommandReadsOnlyItsOwnText() throws {
         let manifest = try TranslatorFixture.load().manifest
-        func required(_ id: String) throws -> Set<PluginCapability> {
-            Set(try manifest.requiredCapabilities(for: XCTUnwrap(manifest.commands.first { $0.id.rawValue == id })))
+        func required(_ id: String) throws -> [PluginCapability] {
+            try manifest.requiredCapabilities(for: XCTUnwrap(manifest.commands.first { $0.id.rawValue == id }))
         }
         XCTAssertEqual(try required(selection), [.readSelectedText, .contactHTTPS])
         XCTAssertEqual(try required(input), [.contactHTTPS], "Typed text needs no read Capability")
-        XCTAssertEqual(try required(clipboard), [.contactHTTPS])
-        XCTAssertEqual(manifest.optionalCapabilities, [.readCurrentClipboard],
-                       "Refusing the clipboard leaves the selection working without the fallback")
-        // The Host only falls back to a copy for a Command that may read the
-        // clipboard, so the selection Command declares it as well.
-        XCTAssertTrue(manifest.declares(.readCurrentClipboard, for: CommandID(selection)))
-        XCTAssertFalse(manifest.declares(.readCurrentClipboard, for: CommandID(input)))
-        XCTAssertEqual(manifest.scope(for: .readCurrentClipboard)?.commandIDs.map(\.rawValue), [selection, clipboard])
+        XCTAssertEqual(try required(clipboard), [.readCurrentClipboard, .contactHTTPS])
         XCTAssertEqual(manifest.scope(for: .contactHTTPS)?.httpsHosts,
                        ["api-free.deepl.com", "api.deepl.com", "clients5.google.com", "api.openai.com"])
         for id in [input, clipboard] {
@@ -104,34 +92,17 @@ final class TranslatorTests: XCTestCase {
         }
     }
 
-    func testDenyingOneCapabilityDisablesOnlyTheCommandsThatNeedIt() throws {
+    func testNoCommandRunsBeforeTheUserAgreesToWhatThePluginAsksFor() throws {
         let package = try TranslatorFixture.load()
         let grants = PluginCapabilityGrantStore()
-        TranslatorFixture.grantAll(package, in: grants)
         let registry = PluginRegistry(grantStore: grants, systemPermissionCheck: { _ in true })
         try registry.register(package)
-        func availability() throws -> [String: ActionAvailability] {
-            try Dictionary(uniqueKeysWithValues: [selection, input, clipboard].map {
-                ($0, registry.availability(for: try action($0, in: package)))
-            })
+        func availability() throws -> [ActionAvailability] {
+            try [selection, input, clipboard].map { registry.availability(for: try action($0, in: package)) }
         }
-        func set(_ decision: PluginCapabilityGrantDecision, _ capability: PluginCapability) {
-            grants.setDecision(decision, for: package.manifest.id, pluginVersion: package.manifest.version,
-                               capability: capability, scope: package.manifest.scope(for: capability))
-        }
-        XCTAssertEqual(try availability(), [selection: .available, input: .available, clipboard: .available])
-
-        set(.denied, .readSelectedText)
-        XCTAssertEqual(try availability(), [selection: .unavailable(.capabilityDenied), input: .available, clipboard: .available])
-        set(.granted, .readSelectedText)
-
-        set(.denied, .readCurrentClipboard)
-        XCTAssertEqual(try availability(), [selection: .available, input: .available, clipboard: .available],
-                       "The clipboard is optional, so refusing it disables no Command")
-        set(.granted, .readCurrentClipboard)
-
-        set(.denied, .contactHTTPS)
-        XCTAssertEqual(Set(try availability().values), [.unavailable(.capabilityDenied)])
+        XCTAssertEqual(try availability(), Array(repeating: .unavailable(.capabilityDenied), count: 3))
+        grants.agree(to: package.manifest)
+        XCTAssertEqual(try availability(), Array(repeating: .available, count: 3))
     }
 }
 
@@ -176,9 +147,9 @@ final class TranslatorScriptTests: XCTestCase {
 
     /// The Host's side of the network, with both keys stored.
     private func fetches(_ answers: [String: HTTPSTransportResponse] = TranslatorScriptTests.answers,
-                         consentedHosts: [String] = []) -> RecordedHostFetchedSections {
+                         addedHosts: [String] = []) -> RecordedHostFetchedSections {
         RecordedHostFetchedSections(answers, credentials: ["deepl": "deepl-secret", "openai": "openai-secret"],
-                                    consentedHosts: consentedHosts)
+                                    addedHosts: addedHosts)
     }
 
     /// One run of the script: what it asked the Host for, its answer, and
@@ -299,13 +270,13 @@ final class TranslatorScriptTests: XCTestCase {
     }
 
     /// Google refuses some networks outright, so its address is a setting and
-    /// an address of one's own is contacted once consented to.
+    /// an address of one's own is contacted once the user added it.
     func testGoogleSpeaksToTheAddressInItsSetting() throws {
         var answers = Self.answers
         answers["translate.example.org"] = answers["clients5.google.com"]
         let shown = try run("translator.selection",
                             settings: translatorSettings(sources: ["Google"], googleEndpoint: "https://translate.example.org"))
-        let fetches = fetches(answers, consentedHosts: ["translate.example.org"])
+        let fetches = fetches(answers, addedHosts: ["translate.example.org"])
         XCTAssertEqual(try translations(shown, fetches), [.text("Guten Morgen")])
         XCTAssertTrue(try request(to: "translate.example.org", in: fetches).url.path.hasSuffix("/translate_a/t"))
     }
@@ -565,7 +536,7 @@ final class TranslatorScriptTests: XCTestCase {
     /// A self-hosted address is contacted only once the user consented to
     /// its host; until then its section says the Plugin may not reach it and
     /// nothing is sent.
-    func testAnUnconsentedSelfHostedEndpointIsRefusedAndAConsentedOneIsUsed() throws {
+    func testASelfHostedEndpointIsUsedOnlyOnceTheUserAddedIt() throws {
         let shown = try run("translator.selection",
                             settings: translatorSettings(sources: ["OpenAI"], openAIEndpoint: "https://llm.example.org/v1"))
         var answers = Self.answers
@@ -576,21 +547,10 @@ final class TranslatorScriptTests: XCTestCase {
                        [.failed("Translator may not contact llm.example.org until it is allowed in its Plugin Settings")])
         XCTAssertEqual(refused.requests, [])
 
-        let consented = fetches(answers, consentedHosts: ["llm.example.org"])
-        XCTAssertEqual(try translations(shown, consented), [.text("Guten Morgen.")])
-        XCTAssertEqual(try request(to: "llm.example.org", in: consented).url.absoluteString,
+        let added = fetches(answers, addedHosts: ["llm.example.org"])
+        XCTAssertEqual(try translations(shown, added), [.text("Guten Morgen.")])
+        XCTAssertEqual(try request(to: "llm.example.org", in: added).url.absoluteString,
                        "https://llm.example.org/v1/chat/completions")
-    }
-
-    /// Revoking network access sends nothing more, cached answers included.
-    func testTranslatorRevokedContactStopsTheSourcesBeforeTheNetwork() throws {
-        let shown = try run("translator.selection", settings: translatorSettings(sources: ["Google"]))
-        let fetches = fetches()
-        XCTAssertEqual(try translations(shown, fetches), [.text("Guten Morgen")])
-
-        fetches.deniedCapabilities = [.contactHTTPS]
-        XCTAssertEqual(try translations(shown, fetches), [.failed("Network access is not granted to this Plugin")])
-        XCTAssertEqual(fetches.requests.count, 1)
     }
 
     // MARK: Keys

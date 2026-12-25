@@ -16,8 +16,7 @@ enum WindowPositionFixture {
 
     /// Grants the package's focused-window Capability with its current scope.
     static func grant(_ package: PluginPackage, in grants: PluginCapabilityGrantStore) {
-        grants.setDecision(.granted, for: package.manifest.id, pluginVersion: package.manifest.version,
-                           capability: .positionFocusedWindow, scope: package.manifest.scope(for: .positionFocusedWindow))
+        grants.agree(to: package.manifest)
     }
 
     /// The Host's answers while `window` is focused: reading returns it and

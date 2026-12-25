@@ -4,11 +4,14 @@
   "id": "com.spinnet.builtin.screenshot",
   "name": "Screenshot",
   "icon": {"symbol": "camera.viewfinder"},
-  "version": "1.1.0",
+  "version": "1.2.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "capture_screen"
   ],
+  "capability_purposes": {
+    "capture_screen": "Captures the area or window you choose, or the whole main display."
+  },
   "preset": {
     "readiness": "ready_to_use",
     "is_configurable": true,

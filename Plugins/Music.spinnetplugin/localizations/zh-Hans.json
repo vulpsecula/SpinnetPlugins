@@ -39,5 +39,6 @@
   "Removed from Favorites.": "已从喜爱项目中移除。",
   "Added to Library.": "已添加到资料库。",
   "Already in your Library.": "已在资料库中。",
-  "Music could not add this track.": "“音乐”无法添加这首曲目。"
+  "Music could not add this track.": "“音乐”无法添加这首曲目。",
+  "Controls playback, volume, shuffle and repeat, favorites songs and adds them to your library.": "控制播放、音量、随机播放和循环播放，将歌曲标为喜爱或添加到资料库。"
 }

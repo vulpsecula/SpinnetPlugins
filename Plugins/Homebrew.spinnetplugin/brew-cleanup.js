@@ -500,13 +500,14 @@ const brewCatalog = (() => {
       refused:t("Not started."),declined:t("Declined."),expired:t("The confirmation expired."),cancelled:t("Cancelled.")}[result.outcome] || String(result.outcome || "");
   }
   function reasonText(reason) {
+    const changed = t("The Homebrew Plugin changed or is unavailable. Open it again.");
     return {not_started:t("The Task did not start."),
       tool_missing:t("Homebrew is not installed or could not be found."),tool_failed:t("Homebrew reported an error. Check the output."),tool_timed_out:t("Homebrew took too long to respond."),tool_busy:t("Homebrew is busy with another Task. Try again when it ends."),
       runner_refused:t("Spinnet could not run this Task."),system_authorization_unavailable:t("The administrator password prompt was unavailable."),privileged_result_lost:t("The result of a step that ran as administrator was lost. Check Homebrew before retrying."),
       manual_installation_required:t("Finish the installation by hand."),restart_required:t("Restart the Mac to finish."),logout_required:t("Log out to finish."),shutdown_required:t("Shut down the Mac to finish."),
       package_not_found:t("The package is no longer available."),source_not_allowed:t("Homebrew does not trust this package's tap."),already_installed:t("The package is already installed."),not_outdated:t("The package is up to date or pinned."),
       task_not_found:t("The Task is no longer listed."),task_finished:t("The Task has already ended."),plan_changed:t("The planned changes are different now. Review and confirm them again."),
-      capability_denied:t("Access was not granted. Review it in Privacy & Permissions."),command_unavailable:t("The Homebrew Plugin changed or is unavailable. Open it again."),host_service_failed:t("Spinnet could not run this Task.")}[reason] || String(reason || "");
+      capability_denied:changed,command_unavailable:changed,host_service_failed:t("Spinnet could not run this Task.")}[reason] || String(reason || "");
   }
   // Short facts, then a sentence about the row.
   function subtitle(facts,sentence) {

@@ -81,5 +81,6 @@
   "X, Y": "X, Y",
   "0, 0 or 25%, 10%": "0, 0 或 25%, 10%",
   "Enter two values, such as 800, 600 or 50%, 100%.": "输入两个数值，例如 800, 600 或 50%, 100%。",
-  "Invalid window value: {value}.": "无效的窗口数值：{value}。"
+  "Invalid window value: {value}.": "无效的窗口数值：{value}。",
+  "Moves and resizes the window in front, restores it, and enters or leaves full screen.": "移动和缩放最前面的窗口、还原它，或进入、退出全屏。"
 }
