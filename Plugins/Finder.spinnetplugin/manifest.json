@@ -82,6 +82,7 @@
     "default_alternate_command_ids": [
       "finder.copy-name",
       "finder.open-in-terminal",
+      "finder.enclosing-folder",
       "finder.new-folder",
       "finder.get-info",
       "finder.quick-look",
@@ -145,6 +146,24 @@
         "kind": "application",
         "title": "App",
         "placeholder": "App path or bundle identifier"
+      }
+    },
+    {
+      "id": "finder.enclosing-folder",
+      "icon": {
+        "symbol": "arrow.turn.left.up"
+      },
+      "title": "Enclosing Folder",
+      "description": "Goes up to the folder that contains the current one.",
+      "execution": "host",
+      "is_configurable": false,
+      "host_command": "keyboard.press",
+      "input": {
+        "key_code": 126,
+        "modifiers": [
+          "command"
+        ],
+        "bundle_id": "com.apple.finder"
       }
     },
     {

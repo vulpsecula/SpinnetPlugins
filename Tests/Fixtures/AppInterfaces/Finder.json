@@ -43,6 +43,11 @@
         "finder.quick-look"
       ]
     },
+    "Go to the enclosing folder (⌘↑)": {
+      "commands": [
+        "finder.enclosing-folder"
+      ]
+    },
     "Show or hide hidden files (⇧⌘.)": {
       "commands": [
         "finder.hidden-files"
