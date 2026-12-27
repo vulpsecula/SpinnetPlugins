@@ -38,7 +38,6 @@ final class OfficialPackagesTests: XCTestCase {
         for (name, kind) in expected {
             let plugin = try PluginUnderTest(named: name + ".spinnetplugin")
             let command = try XCTUnwrap(plugin.manifest.commands.first)
-            XCTAssertNil(command.hostCommand, name)
             XCTAssertNotNil(command.hostServiceID, name)
             XCTAssertEqual(command.configurationField?.kind, kind, name)
             XCTAssertFalse(try XCTUnwrap(command.configurationField?.title).isEmpty, name)

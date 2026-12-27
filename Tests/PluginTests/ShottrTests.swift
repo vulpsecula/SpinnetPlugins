@@ -46,10 +46,7 @@ private enum ShottrPluginFixture {
 
 /// Every other Host Command fails, so a Shottr Command can only have run
 /// through its Deep Link Template.
-private struct NoHostCommands: CatalogueCommandExecutor {
-    func execute(_ action: ActionConfiguration) throws -> JSONValue {
-        throw HostCommandExecutionError.unavailable("Only Deep Link Templates run in these tests")
-    }
+private struct NoHostCommands: HostCommandExecutor {
     func perform(_ command: HostCommand, input: JSONValue, for action: ActionConfiguration, in package: PluginPackage) throws -> JSONValue {
         throw HostCommandExecutionError.unavailable("Only Deep Link Templates run in these tests")
     }
