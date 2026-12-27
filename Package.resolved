@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/vulpsecula/Spinnet.git",
       "state" : {
-        "revision" : "8f94aeaecdc10403def22b1bb4dc73fb1fc52daa"
+        "revision" : "847511d53efa3babdb5b9fbccdb415f6321e8cb0"
       }
     }
   ],
