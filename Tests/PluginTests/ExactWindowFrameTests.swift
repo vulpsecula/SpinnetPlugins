@@ -73,7 +73,7 @@ final class ExactWindowFrameConfigurationTests: XCTestCase {
             try editor.configuredMenuItem(
                 at: slot, pluginID: pluginID, primaryCommandID: CommandID(commandID),
                 inputs: [CommandID(commandID): .string(value)],
-                replacingEmptySlot: true, validateInputs: true
+                replacingEmptySlot: true
             )
         }
 
