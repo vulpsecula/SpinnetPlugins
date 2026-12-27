@@ -4,11 +4,20 @@
   "id": "com.spinnet.window-position",
   "name": "Window Position",
   "icon": {"symbol": "rectangle.split.2x1"},
-  "version": "1.2.0",
+  "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
-  "capabilities": ["position_focused_window"],
+  "capabilities": ["position_focused_window", "pin_focused_window"],
+  "capability_scopes": [{
+    "capability": "pin_focused_window",
+    "command_ids": ["window.toggle_pin"],
+    "data_types": [],
+    "includes_existing_host_data": false,
+    "https_hosts": [],
+    "external_apps": []
+  }],
   "capability_purposes": {
-    "position_focused_window": "Moves and resizes the window in front, restores it, and enters or leaves full screen."
+    "position_focused_window": "Moves and resizes the window in front, restores it, and enters or leaves full screen.",
+    "pin_focused_window": "Keeps the window you pin above other Apps, as a live picture that never leaves your Mac."
   },
   "preset": {
     "readiness": "ready_to_use",
@@ -254,6 +263,14 @@
     "execution": "javascript",
     "is_configurable": false,
     "script": "full-screen.js"
+  }, {
+    "id": "window.toggle_pin",
+    "icon": {"symbol": "pin"},
+    "title": "Pin or Unpin Window",
+    "description": "Keeps the window above other Apps, or stops; click a pinned window to use it.",
+    "execution": "host",
+    "is_configurable": false,
+    "host_command": "window.togglePin"
   }, {
     "id": "window.previous_display",
     "icon": {"symbol": "display"},

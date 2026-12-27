@@ -20,7 +20,7 @@ final class WindowPositionTests: XCTestCase {
         "window.bottom_left_sixth", "window.bottom_center_sixth", "window.bottom_right_sixth",
         "window.maximize_height", "window.maximize_width", "window.reasonable_size",
         "window.move_up", "window.move_down", "window.move_left", "window.move_right",
-        "window.toggle_full_screen",
+        "window.toggle_full_screen", "window.toggle_pin",
         "window.previous_display", "window.next_display",
         "window.restore"
     ]
@@ -37,7 +37,8 @@ final class WindowPositionTests: XCTestCase {
         // Resize Window and Move Window carry values; ExactWindowFrameTests pins them.
         let layoutCommands = preset.commands.filter { !["window.resize", "window.move"].contains($0.id.rawValue) }
         XCTAssertEqual(layoutCommands.map(\.id.rawValue), windowPositionCommands)
-        XCTAssertTrue(layoutCommands.allSatisfy { $0.execution == .javascript && !$0.isConfigurable })
+        XCTAssertTrue(layoutCommands.allSatisfy { !$0.isConfigurable })
+        XCTAssertEqual(layoutCommands.filter { $0.execution != .javascript }.map(\.hostServiceID), ["window.togglePin"])
 
         // The defaults stay the original four; every other Command is a flat
         // choice the user can make Primary or an Alternate.
@@ -48,10 +49,13 @@ final class WindowPositionTests: XCTestCase {
         XCTAssertEqual(package.manifest.preset.readiness, .readyToUse)
     }
 
-    func testWindowPositionAsksOnlyForTheFocusedWindowCapability() throws {
+    func testOnlyPinningAsksForScreenRecording() throws {
         let manifest = try WindowPositionFixture.load().manifest
-        XCTAssertEqual(manifest.capabilities, [.positionFocusedWindow])
-        for command in manifest.commands {
+        XCTAssertEqual(manifest.capabilities, [.positionFocusedWindow, .pinFocusedWindow])
+        let pin = try XCTUnwrap(manifest.commands.first { $0.id.rawValue == "window.toggle_pin" })
+        XCTAssertEqual(manifest.requiredCapabilities(for: pin), [.pinFocusedWindow])
+        XCTAssertEqual(manifest.requiredSystemPermissions(for: pin), [.accessibility, .screenRecording])
+        for command in manifest.commands where command.id != pin.id {
             XCTAssertEqual(manifest.requiredCapabilities(for: command), [.positionFocusedWindow])
             XCTAssertEqual(manifest.requiredSystemPermissions(for: command), [.accessibility])
         }
