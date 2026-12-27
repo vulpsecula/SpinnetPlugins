@@ -3,6 +3,7 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.window-position",
   "name": "Window Position",
+  "description": "Moves, resizes and pins the window in front; pinning can use a lot of battery.",
   "icon": {"symbol": "rectangle.split.2x1"},
   "version": "1.3.0",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
@@ -267,7 +268,7 @@
     "id": "window.toggle_pin",
     "icon": {"symbol": "pin"},
     "title": "Pin Window",
-    "description": "Keeps the window above all others; run it again to unpin it.",
+    "description": "Keeps the window above all others, which can use a lot of battery; run it again to unpin it.",
     "execution": "host",
     "is_configurable": false,
     "host_command": "window.togglePin"
