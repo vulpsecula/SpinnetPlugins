@@ -266,8 +266,8 @@
   }, {
     "id": "window.toggle_pin",
     "icon": {"symbol": "pin"},
-    "title": "Pin or Unpin Window",
-    "description": "Keeps the window above other Apps, or stops; click a pinned window to use it.",
+    "title": "Pin Window",
+    "description": "Keeps the window above all others; run it again to unpin it.",
     "execution": "host",
     "is_configurable": false,
     "host_command": "window.togglePin"
