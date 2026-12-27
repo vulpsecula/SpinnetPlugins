@@ -181,7 +181,7 @@ final class PluginCopyTests: XCTestCase {
             text.formUnion(field["choice_titles"] as? [String] ?? [])
             for column in field["columns"] as? [[String: Any]] ?? [] { add(column, ["title", "placeholder"]) }
         }
-        add(manifest, ["name"])
+        add(manifest, ["name", "description"])
         text.formUnion((manifest["capability_purposes"] as? [String: String] ?? [:]).values)
         for command in try XCTUnwrap(manifest["commands"] as? [[String: Any]]) {
             add(command, ["title", "description"])
