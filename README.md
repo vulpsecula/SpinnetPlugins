@@ -155,16 +155,21 @@ Simplified Chinese translation with it.
 
 ## Choosing icons
 
-Take the first of these that fits a Plugin or one of its Commands:
+A Plugin that stands for one App takes the App's own icon, as a 256 pixel sRGB
+PNG in `icons/app.png`. Draw it from the App itself, not from an alias, which
+adds an arrow. Every other Plugin, and every Command, takes the first of these
+that fits:
 
 1. an SF Symbol for the same thing. The oldest macOS in `Package.swift` must
    have it, and it must not be one that Apple keeps for its own products and
    features, such as `icloud` and `translate`;
-2. for a Plugin that stands for one App, the App's own icon, as a 256 pixel sRGB
-   PNG in `icons/app.png`. Draw it from the App itself, not from an alias, which
-   adds an arrow;
-3. a template PDF drawn in the style of SF Symbols, only when neither exists, as
-   for Homebrew.
+2. a [Lucide](https://lucide.dev) icon. A manifest cannot name one, so package
+   its shape as a one-colour PDF with `"template": true`, and put Lucide's
+   [licence](https://github.com/lucide-icons/lucide/blob/main/LICENSE) (ISC, and
+   MIT for the icons from Feather) with its copyright notices in the package;
+3. the icon of the App it works with;
+4. a template PDF drawn in the style of SF Symbols, only when none of these
+   exists.
 
 ## Releasing
 
