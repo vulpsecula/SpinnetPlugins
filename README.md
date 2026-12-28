@@ -163,10 +163,11 @@ that fits:
 1. an SF Symbol for the same thing. The oldest macOS in `Package.swift` must
    have it, and it must not be one that Apple keeps for its own products and
    features, such as `icloud` and `translate`;
-2. a [Lucide](https://lucide.dev) icon. A manifest cannot name one, so package
-   its shape as a one-colour PDF with `"template": true`, and put Lucide's
-   [licence](https://github.com/lucide-icons/lucide/blob/main/LICENSE) (ISC, and
-   MIT for the icons from Feather) with its copyright notices in the package;
+2. a [Lucide](https://lucide.dev) icon, as for Homebrew. A manifest cannot name
+   one, so package its shape as a one-colour PDF with `"template": true`, its
+   lines 1.75 wide on the 24 grid and its page 23.4, the size at which a Menu
+   shows it like a Lucide icon. Put Lucide's licence (ISC, and MIT for the icons
+   from Feather) beside it, and name the icon in the package's `NOTICE`;
 3. the icon of the App it works with;
 4. a template PDF drawn in the style of SF Symbols, only when none of these
    exists.

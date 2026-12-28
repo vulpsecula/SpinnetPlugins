@@ -10,6 +10,7 @@ Copyright (c) 2026 Spinnet contributors. MIT; see LICENSE.
 
 Homebrew package metadata is supplied at runtime by Homebrew; vulnerability
 information is supplied by OSV and popularity data by formulae.brew.sh.
-No Homebrew/OSV catalogue, security database, logos or third-party assets
-are redistributed in this package. Upstream data and links keep their
+No Homebrew/OSV catalogue, security database or logos are redistributed in
+this package. Its icon, icons/beer.pdf, is drawn from the `beer` icon of Lucide
+(https://lucide.dev), under the ISC License; see icons/Lucide-LICENSE.txt. Upstream data and links keep their
 respective upstream notices and terms; this MIT licence covers Plugin code.

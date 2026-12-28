@@ -3,8 +3,8 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.homebrew",
   "name": "Homebrew",
-  "icon": {"image": "icons/mug.pdf", "template": true},
-  "version": "2.8.0",
+  "icon": {"image": "icons/beer.pdf", "template": true},
+  "version": "2.8.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_reviewed_tools",
