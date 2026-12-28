@@ -225,6 +225,61 @@
     return isOpenable(url) ? { kind: "link", url, linkKind: kind } : null;
   }
 
+  const cjk = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}";
+  const hasCJK = new RegExp("[" + cjk + "]", "u");
+  const startsWithCJK = new RegExp("^[" + cjk + "]", "u");
+  const verbs = /^(?:is|are|was|were|has|have|contains?)$/;
+  // Unlike `verbs`, these also occur inside names, so a later word with a
+  // slash in it still belongs to the path.
+  const joiners = /^(?:and|or|but|for|in|on|to|from|with|then|please|if|when|where|which|that|this|it)$/;
+  const chineseProse = /^[是在里的有这那和与或中下上不被把为要会可请就也都到从用给吗呢吧了]/;
+  const linkWord = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:[a-z0-9-]+\.)+[a-z]{2,63}(?::[0-9]+)?\/|(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|cn)$)/i;
+
+  function leavesPath(path, word) {
+    const component = path.slice(path.lastIndexOf("/") + 1);
+    if (component === "" || /[.,;:!?]$/.test(path)) return true;
+    if (/^(?:~?\/|[—–→|&#])/.test(word) || linkWord.test(word) || verbs.test(word) || word === "and/or") return true;
+    if (startsWithCJK.test(word)) return !hasCJK.test(component) || chineseProse.test(word);
+    return false;
+  }
+
+  // The Host opens no local path longer than this, in UTF-8.
+  const maximumPathBytes = 4096;
+  // More words than a path has, so that prose after one stays cheap.
+  const maximumPathWords = 64;
+
+  // The likeliest path must come first: a Host before `path_not_found` tries
+  // no other. No path may end before a word such as `Support/Spinnet`, which
+  // would open another folder named by half a name.
+  function possiblePaths(first, following) {
+    const rest = /^(?:\p{Zs}+[^\p{Zs}\p{Cc}\p{Cf}\u2028\u2029<>"“”，。；]+)*/u.exec(following)[0];
+    let path = first;
+    let likely = null;
+    let hasLeft = false;
+    const paths = [];
+    for (const spaced of (rest.match(/\p{Zs}+\P{Zs}+/gu) || []).slice(0, maximumPathWords)) {
+      if (utf8Length(path + spaced) > maximumPathBytes) break;
+      const word = spaced.replace(/^\p{Zs}+/u, "");
+      const leaves = leavesPath(path, word);
+      const continues = !leaves && word.includes("/");
+      if (!continues) paths.unshift(path);
+      if (!hasLeft) {
+        if (leaves) {
+          hasLeft = true;
+          if (likely === null) likely = path;
+        } else if (continues) {
+          likely = null;
+        } else if (likely === null && (/\.[a-z][a-z0-9]{0,9}$/i.test(path) || joiners.test(word))) {
+          likely = path;
+        }
+      }
+      path += spaced;
+    }
+    paths.unshift(path);
+    const possible = [likely === null ? path : likely, ...paths].map(withoutTrailingPunctuation);
+    return possible.filter((candidate, index) => possible.indexOf(candidate) === index);
+  }
+
   // The target a match stands for, or null when it stands for none.
   function target(rule, raw, text, end) {
     const line = raw.split(/\r\n|[\n\v\f\r\u0085\u2028\u2029]/)[0];
@@ -236,7 +291,7 @@
         return link("https://www.bilibili.com/video/" + (value.toLowerCase().startsWith("av") ? value.toLowerCase() : value),
                     "video");
       case "path":
-        return { kind: "path", path: line.startsWith("\"") ? line.slice(1, -1) : value };
+        return { kind: "path", paths: line.startsWith("\"") ? [line.slice(1, -1)] : possiblePaths(line, text.slice(end)) };
       default: {
         // A function-shaped token such as Math.random() is text, not a bare
         // domain to open.
@@ -275,7 +330,7 @@
     if (utf8Length(original) > maximumTextBytes) throw new Refusal(t("Smart Jump accepts up to 16 KiB of text."));
     const text = trimmed(original);
     if (text === "") return { kind: "input" };
-    if (text === "/" || text === "~/") return { kind: "path", path: text };
+    if (text === "/" || text === "~/") return { kind: "path", paths: [text], text };
     let first = null;
     for (const rule of rules) {
       const found = firstMatch(rule, text);
@@ -286,7 +341,11 @@
       const result = calculate(text);
       if (result !== null) return { kind: "calculation", result: formatted(result) };
     }
-    if (first !== null) return first.target;
+    if (first !== null) return Object.assign(first.target, { text });
+    return search(text);
+  }
+
+  function search(text) {
     const engine = engines()[0];
     const url = engine.url.split("{query}").join(queryValue(text));
     if (Array.from(url).length > maximumLinkLength) {
@@ -294,6 +353,18 @@
     }
     if (!isOpenable(url)) throw new Refusal(t("Search engine {name} does not have a valid Search URL.", { name: engine.name }));
     return { kind: "search", url, engine: engine.name };
+  }
+
+  function openPath(found) {
+    for (const path of found.paths) {
+      try {
+        spinnet.open.path(path);
+        return;
+      } catch (error) {
+        if (!error || error.code !== "path_not_found") throw error;
+      }
+    }
+    spinnet.open.url(search(found.text).url);
   }
 
   // Opens the target, if it is one that opens.
@@ -304,7 +375,7 @@
         spinnet.open.url(found.url);
         return true;
       case "path":
-        spinnet.open.path(found.path);
+        openPath(found);
         return true;
       default:
         return false;
@@ -328,7 +399,7 @@
         return { text: t("Search with {engine} ({host})", { engine: found.engine, host: host(found.url) }), accent: "teal",
                  verb: t("Search") };
       case "path":
-        return { text: t("Open local file: {path}", { path: found.path }), accent: "orange", verb: t("Open") };
+        return { text: t("Open local file: {path}", { path: found.paths[0] }), accent: "orange", verb: t("Open") };
       case "calculation":
         return { text: t("Result: {result}", { result: found.result }), accent: "green", verb: t("Calculate") };
       default:

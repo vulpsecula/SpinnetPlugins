@@ -37,6 +37,26 @@ final class SmartJumpRecognitionTests: XCTestCase {
         XCTAssertEqual(try target("~/Download/ then github.com"), .localPath("~/Download/"))
     }
 
+    /// `~/Library/Application` may exist beside `Application Support`, so a
+    /// path cut at a space can open the wrong folder.
+    func testAnUnquotedPathKeepsTheSpacesInItsNames() throws {
+        for path in ["~/Library/Application Support/Spinnet Dev backup 2026-12-28-2031", "~/Library/Application Support",
+                     "/tmp/Screenshot 2026-12-28 at 8.31.05\u{202f}PM.png", "/tmp/My Report (1).pdf",
+                     "~/Music/Songs for Rain/Disc 1", "/Users/me/报告 最终版.pdf"] {
+            for text in [path, "See \(path) for details", "\(path) is the one", "\(path)\nnext line", "Open \(path), please.",
+                         "备份在 \(path)，请看", "打开 \(path) 是这个", "\(path) https://example.com/a"] {
+                XCTAssertEqual(try target(text), .localPath(path), text)
+            }
+        }
+    }
+
+    func testAPathEndsWhereTheSentenceGoesOn() throws {
+        for text in ["~/Downloads 是下载目录", "~/Downloads and/or elsewhere", "把它放进 ~/Downloads 里面", "~/Downloads /tmp/other",
+                     "~/Downloads — the usual place", "~/Downloads github.com/a", "文件都在 ~/Downloads 目录下，找一下"] {
+            XCTAssertEqual(try target(text), .localPath("~/Downloads"), text)
+        }
+    }
+
     func testHiddenDirectoryPathsRemainLocalPathsAndPassValidation() throws {
         for path in ["/tmp/.agent/", "~/.agents/skills"] {
             XCTAssertEqual(try target(path), .localPath(path))

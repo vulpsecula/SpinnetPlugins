@@ -374,6 +374,42 @@ final class SmartJumpScriptTests: XCTestCase {
         XCTAssertEqual(path.requests.map(\.service), [.readSelectedText, .openLocalPath])
     }
 
+    private func opening(only paths: Set<String>) -> RecordedHostServices.Answer {
+        .answer { input in
+            guard case .string(let path) = input, paths.contains(path) else {
+                throw PluginHostServiceError.pathNotFound("The local file or folder does not exist")
+            }
+            return .null
+        }
+    }
+
+    func testAPathThatIsMissingGivesWayToAnotherTheTextNames() throws {
+        for (text, path) in [("~/Documents/My 文件", "~/Documents/My 文件"), ("~/Downloads folder thing", "~/Downloads")] {
+            let run = start(.string(text), [.openLocalPath: opening(only: [path])])
+            XCTAssertEqual(try run.result.get(), .null, text)
+            XCTAssertEqual(run.inputs(to: .openLocalPath).last, .string(path), text)
+            XCTAssertEqual(run.inputs(to: .openURL), [], text)
+        }
+    }
+
+    func testTextWhosePathsAreAllMissingIsSearchedWithoutAMessage() throws {
+        let text = "~/Library/Application Support/Missing"
+        let run = start(.string(text), [.openLocalPath: opening(only: ["~/Library/Application"])])
+        XCTAssertEqual(try run.result.get(), .null)
+        XCTAssertEqual(run.inputs(to: .openLocalPath), [.string(text)], "Half a name is no path")
+        XCTAssertEqual(run.inputs(to: .openURL),
+                       [.string("https://www.google.com/search?q=~%2FLibrary%2FApplication%20Support%2FMissing")])
+    }
+
+    func testAFileTheHostRefusesOpensNothingElse() {
+        let run = start(.string("/tmp/My script.command"), [
+            .openLocalPath: .failure(.unavailable("Plugins cannot open files in Terminal and other Apps that run commands"))
+        ])
+        XCTAssertThrowsError(try run.answer())
+        XCTAssertEqual(run.inputs(to: .openLocalPath), [.string("/tmp/My script.command")])
+        XCTAssertEqual(run.inputs(to: .openURL), [])
+    }
+
     func testASelectionOverSixteenKiBIsRefusedNearThePointer() throws {
         let run = start(.string(String(repeating: "x", count: 16 * 1024 + 1)))
         let answer = try run.answer()

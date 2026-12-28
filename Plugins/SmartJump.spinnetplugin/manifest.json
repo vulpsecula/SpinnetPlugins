@@ -4,7 +4,7 @@
   "id": "com.spinnet.smart-jump",
   "name": "Smart Jump",
   "icon": {"symbol": "arrow.up.forward.app"},
-  "version": "2.2.0",
+  "version": "2.2.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["read_selected_text", "open_url", "write_clipboard", "open_local_path"],
   "capability_purposes": {

@@ -252,7 +252,10 @@ with system sudo/PAM authentication where needed.
 
 Smart Jump recognises links, DOI identifiers, Bilibili AV/BV numbers, local
 paths and arithmetic; other text becomes a web search. The first target in a
-passage wins. Quote paths containing spaces so their boundaries are explicit.
+passage wins. A path keeps the spaces in its names and ends where the words
+after it read as the sentence around it. When no path the text could name
+exists, Smart Jump searches the web for the text instead, on a Host that reports
+`path_not_found`; an earlier Host says that the file does not exist.
 Downloads open in the default browser. In the Library's Plugin Settings,
 edit the search engines row by row, each a name and an https URL with
 `{query}`; the first is the default (Google initially). Arithmetic, or running
