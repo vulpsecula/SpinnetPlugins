@@ -4,7 +4,7 @@
   "id": "com.spinnet.shottr",
   "name": "Shottr",
   "icon": {"image": "icons/app.png"},
-  "version": "1.3.0",
+  "version": "1.3.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["open_app_links"],
   "capability_purposes": {
@@ -204,7 +204,7 @@
     "deep_link_template": "show"
   }, {
     "id": "shottr.manage_uploads",
-    "icon": {"symbol": "icloud"},
+    "icon": {"symbol": "cloud"},
     "title": "Manage Uploads",
     "description": "Opens the web page with your Shottr Cloud uploads.",
     "execution": "host",

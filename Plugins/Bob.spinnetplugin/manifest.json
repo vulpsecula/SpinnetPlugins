@@ -4,7 +4,7 @@
   "id": "com.spinnet.bob",
   "name": "Bob",
   "icon": {"image": "icons/app.png"},
-  "version": "1.5.0",
+  "version": "1.5.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": ["control_external_app", "read_selected_text"],
   "capability_purposes": {
@@ -57,7 +57,7 @@
   },
   "commands": [{
     "id": "bob.selection_translate",
-    "icon": {"symbol": "translate"},
+    "icon": {"symbol": "character.bubble"},
     "title": "Translate Selection",
     "description": "Translates the selected text with Bob. Opens Bob's input window if nothing is selected, or lets Bob read the selection if Spinnet cannot.",
     "execution": "javascript",

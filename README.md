@@ -153,6 +153,19 @@ Simplified Chinese translation with it.
   passed to `spinnet.localized`, dot separators and unneeded `…`. Read every
   line yourself to verify tool vocabulary and natural wording.
 
+## Choosing icons
+
+Take the first of these that fits a Plugin or one of its Commands:
+
+1. an SF Symbol for the same thing. The oldest macOS in `Package.swift` must
+   have it, and it must not be one that Apple keeps for its own products and
+   features, such as `icloud` and `translate`;
+2. for a Plugin that stands for one App, the App's own icon, as a 256 pixel sRGB
+   PNG in `icons/app.png`. Draw it from the App itself, not from an alias, which
+   adds an arrow;
+3. a template PDF drawn in the style of SF Symbols, only when neither exists, as
+   for Homebrew.
+
 ## Releasing
 
 Each Plugin version is published as its own GitHub Release, under the names the

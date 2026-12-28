@@ -3,8 +3,8 @@
   "engines": {"spinnet": "^1.0.0"},
   "id": "com.spinnet.system-monitor",
   "name": "System Monitor",
-  "icon": {"symbol": "gauge.with.dots.needle.33percent"},
-  "version": "1.5.0",
+  "icon": {"symbol": "gauge.medium"},
+  "version": "1.5.1",
   "update_source": {"github": "vulpsecula/SpinnetPlugins"},
   "capabilities": [
     "read_system_status"
